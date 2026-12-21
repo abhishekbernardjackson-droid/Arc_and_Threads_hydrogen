@@ -240,3 +240,18 @@ export const FOOTER_QUERY = `#graphql
   }
   ${MENU_FRAGMENT}
 `;
+
+export const NAV_COLLECTIONS_QUERY = `#graphql
+  query NavCollections(
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(language: $language, country: $country) {
+    collections(first: 12, sortKey: TITLE) {
+      nodes {
+        id
+        title
+        handle
+      }
+    }
+  }
+`;

@@ -1,13 +1,14 @@
 import {CartForm, Money} from '@shopify/hydrogen';
 import {useEffect, useId, useRef, useState} from 'react';
-import {useFetcher} from 'react-router';
+import {Link, useFetcher} from 'react-router';
+import {useAside} from './Aside';
 
 /**
  * @param {CartSummaryProps}
  */
 export function CartSummary({cart, layout}) {
-  const className =
-    layout === 'page' ? 'cart-summary-page' : 'cart-summary-aside';
+  const {close} = useAside();
+  const isPage = layout === 'page';
   const summaryId = useId();
   const discountsHeadingId = useId();
   const discountCodeInputId = useId();
@@ -15,56 +16,100 @@ export function CartSummary({cart, layout}) {
   const giftCardInputId = useId();
 
   return (
-    <div aria-labelledby={summaryId} className={className}>
-      <h4 id={summaryId}>Totals</h4>
-      <dl role="group" className="cart-subtotal">
-        <dt>Subtotal</dt>
-        <dd>
+    <div
+      aria-labelledby={summaryId}
+      className={
+        isPage
+          ? 'space-y-6 rounded-[28px] border border-[#9C7A3F]/25 bg-[#181511] p-8'
+          : 'mt-4 space-y-4 border-t border-[#9C7A3F]/25 pt-4'
+      }
+    >
+      <div className="flex items-baseline justify-between">
+        <h2
+          id={summaryId}
+          className={
+            isPage
+              ? 'at-serif text-3xl font-light text-[#D4B478]'
+              : 'text-xs uppercase tracking-[0.24em] text-[#9C7A3F]'
+          }
+        >
+          Order Summary
+        </h2>
+        <span className="text-xs text-[#EFE8DA]/55">
+          {cart?.totalQuantity ?? 0}{' '}
+          {cart?.totalQuantity === 1 ? 'piece' : 'pieces'}
+        </span>
+      </div>
+
+      <dl
+        role="group"
+        className="flex items-baseline justify-between border-y border-[#9C7A3F]/20 py-4"
+      >
+        <dt className="text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/75">
+          Subtotal
+        </dt>
+        <dd className="text-xl font-semibold text-[#EFE8DA]">
           {cart?.cost?.subtotalAmount?.amount ? (
-            <Money data={cart?.cost?.subtotalAmount} />
+            <Money data={cart.cost.subtotalAmount} />
           ) : (
             '-'
           )}
         </dd>
       </dl>
+
       <CartDiscounts
         discountCodes={cart?.discountCodes}
         discountsHeadingId={discountsHeadingId}
         discountCodeInputId={discountCodeInputId}
       />
-      <CartGiftCard
-        giftCardCodes={cart?.appliedGiftCards}
-        giftCardHeadingId={giftCardHeadingId}
-        giftCardInputId={giftCardInputId}
+
+      {isPage && (
+        <CartGiftCard
+          giftCardCodes={cart?.appliedGiftCards}
+          giftCardHeadingId={giftCardHeadingId}
+          giftCardInputId={giftCardInputId}
+        />
+      )}
+
+      <p className="text-[11px] leading-relaxed text-[#EFE8DA]/55">
+        Shipping, taxes, and duties are calculated at Shopify Checkout.
+      </p>
+
+      <CartCheckoutActions
+        checkoutUrl={cart?.checkoutUrl}
+        isPage={isPage}
+        onCloseAside={close}
       />
-      <CartCheckoutActions checkoutUrl={cart?.checkoutUrl} />
     </div>
   );
 }
 
-/**
- * @param {{checkoutUrl?: string}}
- */
-function CartCheckoutActions({checkoutUrl}) {
+function CartCheckoutActions({checkoutUrl, isPage, onCloseAside}) {
   if (!checkoutUrl) return null;
 
   return (
-    <div>
-      <a href={checkoutUrl} target="_self">
-        <p>Continue to Checkout &rarr;</p>
+    <div className="space-y-3 pt-1">
+      <a
+        href={checkoutUrl}
+        target="_self"
+        className="at-btn-fill flex w-full items-center justify-center rounded-[18px] border border-[#D4B478] bg-[#D4B478]/10 px-7 py-3.5 text-xs font-medium uppercase tracking-[0.22em] text-[#EFE8DA]"
+      >
+        Proceed to Checkout →
       </a>
-      <br />
+      {!isPage && (
+        <Link
+          to="/cart"
+          onClick={onCloseAside}
+          prefetch="intent"
+          className="block text-center text-[11px] uppercase tracking-[0.22em] text-[#D4B478] underline underline-offset-4 hover:text-[#EFE8DA]"
+        >
+          View Full Bag
+        </Link>
+      )}
     </div>
   );
 }
 
-/**
- * @param {{
- *   discountCodes?: CartApiQueryFragment['discountCodes'];
- *   discountsHeadingId: string;
- *   discountCodeInputId: string;
- * }}
- */
 function CartDiscounts({
   discountCodes,
   discountsHeadingId,
@@ -76,30 +121,38 @@ function CartDiscounts({
       ?.map(({code}) => code) || [];
 
   return (
-    <section aria-label="Discounts">
-      {/* Have existing discount, display it with a remove option */}
-      <dl hidden={!codes.length}>
-        <div>
-          <dt id={discountsHeadingId}>Discounts</dt>
+    <section aria-label="Discounts" className="space-y-2.5">
+      {codes.length > 0 && (
+        <dl className="flex items-center justify-between text-xs">
+          <dt
+            id={discountsHeadingId}
+            className="uppercase tracking-[0.18em] text-[#9C7A3F]"
+          >
+            Applied
+          </dt>
           <UpdateDiscountForm>
             <div
-              className="cart-discount"
+              className="flex items-center gap-2"
               role="group"
               aria-labelledby={discountsHeadingId}
             >
-              <code>{codes?.join(', ')}</code>
-              &nbsp;
-              <button type="submit" aria-label="Remove discount">
+              <code className="rounded bg-[#14120F] px-2 py-0.5 text-[#D4B478]">
+                {codes.join(', ')}
+              </code>
+              <button
+                type="submit"
+                aria-label="Remove discount"
+                className="text-[11px] text-[#EFE8DA]/60 underline hover:text-[#D4B478]"
+              >
                 Remove
               </button>
             </div>
           </UpdateDiscountForm>
-        </div>
-      </dl>
+        </dl>
+      )}
 
-      {/* Show an input to apply a discount */}
       <UpdateDiscountForm discountCodes={codes}>
-        <div>
+        <div className="flex gap-2">
           <label htmlFor={discountCodeInputId} className="sr-only">
             Discount code
           </label>
@@ -108,9 +161,13 @@ function CartDiscounts({
             type="text"
             name="discountCode"
             placeholder="Discount code"
+            className="flex-1 rounded-[14px] border border-[#9C7A3F]/35 bg-[#14120F] px-3.5 py-2.5 text-xs text-[#EFE8DA] placeholder:text-[#EFE8DA]/40 focus:border-[#D4B478] focus:outline-none"
           />
-          &nbsp;
-          <button type="submit" aria-label="Apply discount code">
+          <button
+            type="submit"
+            aria-label="Apply discount code"
+            className="rounded-[14px] border border-[#9C7A3F]/60 px-4 py-2.5 text-[11px] uppercase tracking-[0.18em] text-[#D4B478] transition hover:border-[#D4B478] hover:bg-[#D4B478] hover:text-[#14120F]"
+          >
             Apply
           </button>
         </div>
@@ -119,33 +176,18 @@ function CartDiscounts({
   );
 }
 
-/**
- * @param {{
- *   discountCodes?: string[];
- *   children: React.ReactNode;
- * }}
- */
 function UpdateDiscountForm({discountCodes, children}) {
   return (
     <CartForm
       route="/cart"
       action={CartForm.ACTIONS.DiscountCodesUpdate}
-      inputs={{
-        discountCodes: discountCodes || [],
-      }}
+      inputs={{discountCodes: discountCodes || []}}
     >
       {children}
     </CartForm>
   );
 }
 
-/**
- * @param {{
- *   giftCardCodes: CartApiQueryFragment['appliedGiftCards'] | undefined;
- *   giftCardHeadingId: string;
- *   giftCardInputId: string;
- * }}
- */
 function CartGiftCard({giftCardCodes, giftCardHeadingId, giftCardInputId}) {
   const giftCardCodeInput = useRef(null);
   const removeButtonRefs = useRef(new Map());
@@ -154,16 +196,13 @@ function CartGiftCard({giftCardCodes, giftCardHeadingId, giftCardInputId}) {
   const [removedCardIndex, setRemovedCardIndex] = useState(null);
 
   useEffect(() => {
-    if (giftCardAddFetcher.data) {
-      if (giftCardCodeInput.current !== null) {
-        giftCardCodeInput.current.value = '';
-      }
+    if (giftCardAddFetcher.data && giftCardCodeInput.current !== null) {
+      giftCardCodeInput.current.value = '';
     }
   }, [giftCardAddFetcher.data]);
 
   useEffect(() => {
     const currentCardIds = giftCardCodes?.map((card) => card.id) || [];
-
     if (removedCardIndex !== null && giftCardCodes) {
       const focusTargetIndex = Math.min(
         removedCardIndex,
@@ -173,48 +212,48 @@ function CartGiftCard({giftCardCodes, giftCardHeadingId, giftCardInputId}) {
       const focusButton = focusTargetCard
         ? removeButtonRefs.current.get(focusTargetCard.id)
         : null;
-
-      if (focusButton) {
-        focusButton.focus();
-      } else if (giftCardCodeInput.current) {
-        giftCardCodeInput.current.focus();
-      }
-
+      if (focusButton) focusButton.focus();
+      else if (giftCardCodeInput.current) giftCardCodeInput.current.focus();
       setRemovedCardIndex(null);
     }
-
     previousCardIdsRef.current = currentCardIds;
   }, [giftCardCodes, removedCardIndex]);
 
   const handleRemoveClick = (cardId) => {
     const index = previousCardIdsRef.current.indexOf(cardId);
-    if (index !== -1) {
-      setRemovedCardIndex(index);
-    }
+    if (index !== -1) setRemovedCardIndex(index);
   };
 
   return (
-    <section aria-label="Gift cards">
+    <section aria-label="Gift cards" className="space-y-2.5">
       {giftCardCodes && giftCardCodes.length > 0 && (
-        <dl>
-          <dt id={giftCardHeadingId}>Applied Gift Card(s)</dt>
+        <dl className="space-y-1.5 text-xs">
+          <dt
+            id={giftCardHeadingId}
+            className="uppercase tracking-[0.18em] text-[#9C7A3F]"
+          >
+            Applied Gift Cards
+          </dt>
           {giftCardCodes.map((giftCard) => (
-            <dd key={giftCard.id} className="cart-discount">
+            <dd
+              key={giftCard.id}
+              className="flex items-center justify-between text-[#EFE8DA]/80"
+            >
               <RemoveGiftCardForm
                 giftCardId={giftCard.id}
                 lastCharacters={giftCard.lastCharacters}
                 onRemoveClick={() => handleRemoveClick(giftCard.id)}
                 buttonRef={(el) => {
-                  if (el) {
-                    removeButtonRefs.current.set(giftCard.id, el);
-                  } else {
-                    removeButtonRefs.current.delete(giftCard.id);
-                  }
+                  if (el) removeButtonRefs.current.set(giftCard.id, el);
+                  else removeButtonRefs.current.delete(giftCard.id);
                 }}
               >
-                <code>***{giftCard.lastCharacters}</code>
-                &nbsp;
-                <Money data={giftCard.amountUsed} />
+                <span className="inline-flex items-center gap-2">
+                  <code className="rounded bg-[#14120F] px-2 py-0.5 text-[#D4B478]">
+                    ***{giftCard.lastCharacters}
+                  </code>
+                  <Money data={giftCard.amountUsed} />
+                </span>
               </RemoveGiftCardForm>
             </dd>
           ))}
@@ -222,7 +261,7 @@ function CartGiftCard({giftCardCodes, giftCardHeadingId, giftCardInputId}) {
       )}
 
       <AddGiftCardForm fetcherKey="gift-card-add">
-        <div>
+        <div className="flex gap-2">
           <label htmlFor={giftCardInputId} className="sr-only">
             Gift card code
           </label>
@@ -232,12 +271,13 @@ function CartGiftCard({giftCardCodes, giftCardHeadingId, giftCardInputId}) {
             name="giftCardCode"
             placeholder="Gift card code"
             ref={giftCardCodeInput}
+            className="flex-1 rounded-[14px] border border-[#9C7A3F]/35 bg-[#14120F] px-3.5 py-2.5 text-xs text-[#EFE8DA] placeholder:text-[#EFE8DA]/40 focus:border-[#D4B478] focus:outline-none"
           />
-          &nbsp;
           <button
             type="submit"
             disabled={giftCardAddFetcher.state !== 'idle'}
             aria-label="Apply gift card code"
+            className="rounded-[14px] border border-[#9C7A3F]/60 px-4 py-2.5 text-[11px] uppercase tracking-[0.18em] text-[#D4B478] transition hover:border-[#D4B478] hover:bg-[#D4B478] hover:text-[#14120F]"
           >
             Apply
           </button>
@@ -247,12 +287,6 @@ function CartGiftCard({giftCardCodes, giftCardHeadingId, giftCardInputId}) {
   );
 }
 
-/**
- * @param {{
- *   fetcherKey?: string;
- *   children: React.ReactNode;
- * }}
- */
 function AddGiftCardForm({fetcherKey, children}) {
   return (
     <CartForm
@@ -265,15 +299,6 @@ function AddGiftCardForm({fetcherKey, children}) {
   );
 }
 
-/**
- * @param {{
- *   giftCardId: string;
- *   lastCharacters: string;
- *   children: React.ReactNode;
- *   onRemoveClick?: () => void;
- *   buttonRef?: (el: HTMLButtonElement | null) => void;
- * }}
- */
 function RemoveGiftCardForm({
   giftCardId,
   lastCharacters,
@@ -285,20 +310,20 @@ function RemoveGiftCardForm({
     <CartForm
       route="/cart"
       action={CartForm.ACTIONS.GiftCardCodesRemove}
-      inputs={{
-        giftCardCodes: [giftCardId],
-      }}
+      inputs={{giftCardCodes: [giftCardId]}}
     >
-      {children}
-      &nbsp;
-      <button
-        type="submit"
-        aria-label={`Remove gift card ending in ${lastCharacters}`}
-        onClick={onRemoveClick}
-        ref={buttonRef}
-      >
-        Remove
-      </button>
+      <div className="flex w-full items-center justify-between gap-3">
+        {children}
+        <button
+          type="submit"
+          aria-label={`Remove gift card ending in ${lastCharacters}`}
+          onClick={onRemoveClick}
+          ref={buttonRef}
+          className="text-[11px] text-[#EFE8DA]/60 underline hover:text-[#D4B478]"
+        >
+          Remove
+        </button>
+      </div>
     </CartForm>
   );
 }
@@ -309,7 +334,6 @@ function RemoveGiftCardForm({
  *   layout: CartLayout;
  * }} CartSummaryProps
  */
-
 /** @typedef {import('storefrontapi.generated').CartApiQueryFragment} CartApiQueryFragment */
 /** @typedef {import('~/components/CartMain').CartLayout} CartLayout */
 /** @typedef {import('@shopify/hydrogen').OptimisticCart} OptimisticCart */

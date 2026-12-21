@@ -1,6 +1,6 @@
 import {Link, useFetcher} from 'react-router';
 import {Image, Money} from '@shopify/hydrogen';
-import React, {useRef, useEffect} from 'react';
+import {useRef, useEffect} from 'react';
 import {
   getEmptyPredictiveSearchResult,
   urlWithTrackingParams,
@@ -8,17 +8,12 @@ import {
 import {useAside} from './Aside';
 
 /**
- * Component that renders predictive search results
- * @param {SearchResultsPredictiveProps}
- * @return {React.ReactNode}
+ * Component that renders predictive search results inside the Search Aside drawer.
  */
 export function SearchResultsPredictive({children}) {
   const aside = useAside();
   const {term, inputRef, fetcher, total, items} = usePredictiveSearch();
 
-  /*
-   * Utility that resets the search input
-   */
   function resetInput() {
     if (inputRef.current) {
       inputRef.current.blur();
@@ -26,9 +21,6 @@ export function SearchResultsPredictive({children}) {
     }
   }
 
-  /**
-   * Utility that resets the search input and closes the search aside
-   */
   function closeSearch() {
     resetInput();
     aside.close();
@@ -51,16 +43,15 @@ SearchResultsPredictive.Products = SearchResultsPredictiveProducts;
 SearchResultsPredictive.Queries = SearchResultsPredictiveQueries;
 SearchResultsPredictive.Empty = SearchResultsPredictiveEmpty;
 
-/**
- * @param {PartialPredictiveSearchResult<'articles'>}
- */
 function SearchResultsPredictiveArticles({term, articles, closeSearch}) {
   if (!articles.length) return null;
 
   return (
-    <div className="predictive-search-result" key="articles">
-      <h5>Articles</h5>
-      <ul>
+    <div key="articles">
+      <h5 className="mb-2 text-[10px] uppercase tracking-[0.24em] text-[#9C7A3F]">
+        Articles
+      </h5>
+      <ul className="space-y-2">
         {articles.map((article) => {
           const articleUrl = urlWithTrackingParams({
             baseUrl: `/blogs/${article.blog.handle}/${article.handle}`,
@@ -69,19 +60,22 @@ function SearchResultsPredictiveArticles({term, articles, closeSearch}) {
           });
 
           return (
-            <li className="predictive-search-result-item" key={article.id}>
-              <Link onClick={closeSearch} to={articleUrl}>
+            <li key={article.id}>
+              <Link
+                onClick={closeSearch}
+                to={articleUrl}
+                className="flex items-center gap-3 rounded-[14px] border border-[#9C7A3F]/20 bg-[#181511] p-2.5 text-xs text-[#EFE8DA] transition hover:border-[#D4B478]"
+              >
                 {article.image?.url && (
                   <Image
                     alt={article.image.altText ?? ''}
                     src={article.image.url}
-                    width={50}
-                    height={50}
+                    width={44}
+                    height={44}
+                    className="h-11 w-11 rounded-[10px] object-cover"
                   />
                 )}
-                <div>
-                  <span>{article.title}</span>
-                </div>
+                <span>{article.title}</span>
               </Link>
             </li>
           );
@@ -91,16 +85,15 @@ function SearchResultsPredictiveArticles({term, articles, closeSearch}) {
   );
 }
 
-/**
- * @param {PartialPredictiveSearchResult<'collections'>}
- */
 function SearchResultsPredictiveCollections({term, collections, closeSearch}) {
   if (!collections.length) return null;
 
   return (
-    <div className="predictive-search-result" key="collections">
-      <h5>Collections</h5>
-      <ul>
+    <div key="collections">
+      <h5 className="mb-2 text-[10px] uppercase tracking-[0.24em] text-[#9C7A3F]">
+        Collections
+      </h5>
+      <ul className="space-y-2">
         {collections.map((collection) => {
           const collectionUrl = urlWithTrackingParams({
             baseUrl: `/collections/${collection.handle}`,
@@ -109,19 +102,24 @@ function SearchResultsPredictiveCollections({term, collections, closeSearch}) {
           });
 
           return (
-            <li className="predictive-search-result-item" key={collection.id}>
-              <Link onClick={closeSearch} to={collectionUrl}>
+            <li key={collection.id}>
+              <Link
+                onClick={closeSearch}
+                to={collectionUrl}
+                className="flex items-center gap-3 rounded-[14px] border border-[#9C7A3F]/20 bg-[#181511] p-2.5 text-xs text-[#EFE8DA] transition hover:border-[#D4B478]"
+              >
                 {collection.image?.url && (
                   <Image
                     alt={collection.image.altText ?? ''}
                     src={collection.image.url}
-                    width={50}
-                    height={50}
+                    width={44}
+                    height={44}
+                    className="h-11 w-11 rounded-[10px] object-cover"
                   />
                 )}
-                <div>
-                  <span>{collection.title}</span>
-                </div>
+                <span className="at-serif text-lg font-light text-[#EFE8DA]">
+                  {collection.title}
+                </span>
               </Link>
             </li>
           );
@@ -131,16 +129,15 @@ function SearchResultsPredictiveCollections({term, collections, closeSearch}) {
   );
 }
 
-/**
- * @param {PartialPredictiveSearchResult<'pages'>}
- */
 function SearchResultsPredictivePages({term, pages, closeSearch}) {
   if (!pages.length) return null;
 
   return (
-    <div className="predictive-search-result" key="pages">
-      <h5>Pages</h5>
-      <ul>
+    <div key="pages">
+      <h5 className="mb-2 text-[10px] uppercase tracking-[0.24em] text-[#9C7A3F]">
+        Pages
+      </h5>
+      <ul className="space-y-2">
         {pages.map((page) => {
           const pageUrl = urlWithTrackingParams({
             baseUrl: `/pages/${page.handle}`,
@@ -149,11 +146,13 @@ function SearchResultsPredictivePages({term, pages, closeSearch}) {
           });
 
           return (
-            <li className="predictive-search-result-item" key={page.id}>
-              <Link onClick={closeSearch} to={pageUrl}>
-                <div>
-                  <span>{page.title}</span>
-                </div>
+            <li key={page.id}>
+              <Link
+                onClick={closeSearch}
+                to={pageUrl}
+                className="block rounded-[14px] border border-[#9C7A3F]/20 bg-[#181511] p-2.5 text-xs text-[#EFE8DA] transition hover:border-[#D4B478] hover:text-[#D4B478]"
+              >
+                {page.title}
               </Link>
             </li>
           );
@@ -163,16 +162,15 @@ function SearchResultsPredictivePages({term, pages, closeSearch}) {
   );
 }
 
-/**
- * @param {PartialPredictiveSearchResult<'products'>}
- */
 function SearchResultsPredictiveProducts({term, products, closeSearch}) {
   if (!products.length) return null;
 
   return (
-    <div className="predictive-search-result" key="products">
-      <h5>Products</h5>
-      <ul>
+    <div key="products">
+      <h5 className="mb-2 text-[10px] uppercase tracking-[0.24em] text-[#9C7A3F]">
+        Products
+      </h5>
+      <ul className="space-y-2">
         {products.map((product) => {
           const productUrl = urlWithTrackingParams({
             baseUrl: `/products/${product.handle}`,
@@ -183,19 +181,30 @@ function SearchResultsPredictiveProducts({term, products, closeSearch}) {
           const price = product?.selectedOrFirstAvailableVariant?.price;
           const image = product?.selectedOrFirstAvailableVariant?.image;
           return (
-            <li className="predictive-search-result-item" key={product.id}>
-              <Link to={productUrl} onClick={closeSearch}>
+            <li key={product.id}>
+              <Link
+                to={productUrl}
+                onClick={closeSearch}
+                className="flex items-center gap-3 rounded-[14px] border border-[#9C7A3F]/20 bg-[#181511] p-2.5 transition hover:border-[#D4B478]"
+              >
                 {image && (
                   <Image
-                    alt={image.altText ?? ''}
+                    alt={image.altText ?? product.title}
                     src={image.url}
-                    width={50}
-                    height={50}
+                    width={48}
+                    height={56}
+                    className="h-14 w-12 rounded-[10px] object-cover"
                   />
                 )}
-                <div>
-                  <p>{product.title}</p>
-                  <small>{price && <Money data={price} />}</small>
+                <div className="min-w-0">
+                  <p className="at-serif truncate text-lg font-light text-[#EFE8DA]">
+                    {product.title}
+                  </p>
+                  {price && (
+                    <small className="text-xs font-medium text-[#D4B478]">
+                      <Money data={price} />
+                    </small>
+                  )}
                 </div>
               </Link>
             </li>
@@ -206,11 +215,6 @@ function SearchResultsPredictiveProducts({term, products, closeSearch}) {
   );
 }
 
-/**
- * @param {PartialPredictiveSearchResult<'queries', never> & {
- *   queriesDatalistId: string;
- * }}
- */
 function SearchResultsPredictiveQueries({queries, queriesDatalistId}) {
   if (!queries.length) return null;
 
@@ -218,38 +222,24 @@ function SearchResultsPredictiveQueries({queries, queriesDatalistId}) {
     <datalist id={queriesDatalistId}>
       {queries.map((suggestion) => {
         if (!suggestion) return null;
-
         return <option key={suggestion.text} value={suggestion.text} />;
       })}
     </datalist>
   );
 }
 
-/**
- * @param {{
- *   term: React.MutableRefObject<string>;
- * }}
- */
 function SearchResultsPredictiveEmpty({term}) {
   if (!term.current) {
     return null;
   }
 
   return (
-    <p>
-      No results found for <q>{term.current}</q>
+    <p className="mt-4 text-xs text-[#EFE8DA]/65">
+      No results found for <q className="text-[#D4B478]">{term.current}</q>
     </p>
   );
 }
 
-/**
- * Hook that returns the predictive search results and fetcher and input ref.
- * @example
- * '''ts
- * const { items, total, inputRef, term, fetcher } = usePredictiveSearch();
- * '''
- * @return {UsePredictiveSearchReturn}
- */
 function usePredictiveSearch() {
   const fetcher = useFetcher({key: 'search'});
   const term = useRef('');
@@ -259,7 +249,6 @@ function usePredictiveSearch() {
     term.current = String(fetcher.formData?.get('q') || '');
   }
 
-  // capture the search input element as a ref
   useEffect(() => {
     if (!inputRef.current) {
       inputRef.current = document.querySelector('input[type="search"]');
@@ -272,36 +261,4 @@ function usePredictiveSearch() {
   return {items, total, inputRef, term, fetcher};
 }
 
-/** @typedef {PredictiveSearchReturn['result']['items']} PredictiveSearchItems */
-/**
- * @typedef {{
- *   term: React.MutableRefObject<string>;
- *   total: number;
- *   inputRef: React.MutableRefObject<HTMLInputElement | null>;
- *   items: PredictiveSearchItems;
- *   fetcher: Fetcher<PredictiveSearchReturn>;
- * }} UsePredictiveSearchReturn
- */
-/**
- * @typedef {Pick<
- *   UsePredictiveSearchReturn,
- *   'term' | 'total' | 'inputRef' | 'items'
- * > & {
- *   state: Fetcher['state'];
- *   closeSearch: () => void;
- * }} SearchResultsPredictiveArgs
- */
-/**
- * @typedef {Pick<PredictiveSearchItems, ItemType> &
- *   Pick<SearchResultsPredictiveArgs, ExtraProps>} PartialPredictiveSearchResult
- * @template {keyof PredictiveSearchItems} ItemType
- * @template {keyof SearchResultsPredictiveArgs} [ExtraProps='term' | 'closeSearch']
- */
-/**
- * @typedef {{
- *   children: (args: SearchResultsPredictiveArgs) => React.ReactNode;
- * }} SearchResultsPredictiveProps
- */
-
-/** @template T @typedef {import('react-router').Fetcher<T>} Fetcher */
 /** @typedef {import('~/lib/search').PredictiveSearchReturn} PredictiveSearchReturn */

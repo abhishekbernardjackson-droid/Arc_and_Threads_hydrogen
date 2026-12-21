@@ -12,6 +12,7 @@ import {CartForm} from '@shopify/hydrogen';
 export function AddToCartButton({
   analytics,
   children,
+  className = '',
   disabled,
   lines,
   onClick,
@@ -29,6 +30,7 @@ export function AddToCartButton({
             type="submit"
             onClick={onClick}
             disabled={disabled ?? fetcher.state !== 'idle'}
+            className={className}
           >
             {children}
           </button>

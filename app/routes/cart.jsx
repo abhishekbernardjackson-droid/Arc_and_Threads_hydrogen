@@ -6,7 +6,7 @@ import {CartMain} from '~/components/CartMain';
  * @type {Route.MetaFunction}
  */
 export const meta = () => {
-  return [{title: `Hydrogen | Cart`}];
+  return [{title: `ARCH & THREAD | Atelier Bag`}];
 };
 
 /**
@@ -112,10 +112,17 @@ export default function Cart() {
   const cart = useLoaderData();
 
   return (
-    <div className="cart">
-      <h1>Cart</h1>
-      <CartMain layout="page" cart={cart} />
-    </div>
+    <section className="mx-auto max-w-7xl px-6 py-16">
+      <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
+        Atelier Bag
+      </p>
+      <h1 className="at-serif mt-2 text-5xl font-light text-[#D4B478]">
+        Cart &amp; Checkout
+      </h1>
+      <div className="mt-10">
+        <CartMain layout="page" cart={cart} />
+      </div>
+    </section>
   );
 }
 

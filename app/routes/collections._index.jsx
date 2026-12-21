@@ -1,98 +1,108 @@
 import {useLoaderData, Link} from 'react-router';
 import {getPaginationVariables, Image} from '@shopify/hydrogen';
-import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
+import {ArrowRight} from 'lucide-react';
+import MagneticButton from '~/components/MagneticButton';
+
+/**
+ * @type {Route.MetaFunction}
+ */
+export const meta = () => {
+  return [{title: 'ARCH & THREAD | Collections'}];
+};
 
 /**
  * @param {Route.LoaderArgs} args
  */
-export async function loader(args) {
-  // Start fetching non-critical data without blocking time to first byte
-  const deferredData = loadDeferredData(args);
-
-  // Await the critical data required to render initial state of the page
-  const criticalData = await loadCriticalData(args);
-
-  return {...deferredData, ...criticalData};
-}
-
-/**
- * Load data necessary for rendering content above the fold. This is the critical data
- * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
- * @param {Route.LoaderArgs}
- */
-async function loadCriticalData({context, request}) {
+export async function loader({context, request}) {
   const paginationVariables = getPaginationVariables(request, {
-    pageBy: 4,
+    pageBy: 12,
   });
 
-  const [{collections}] = await Promise.all([
-    context.storefront.query(COLLECTIONS_QUERY, {
-      variables: paginationVariables,
-    }),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
+  const {collections} = await context.storefront.query(COLLECTIONS_QUERY, {
+    variables: paginationVariables,
+  });
 
   return {collections};
-}
-
-/**
- * Load data for rendering content below the fold. This data is deferred and will be
- * fetched after the initial page load. If it's unavailable, the page should still 200.
- * Make sure to not throw any errors here, as it will cause the page to 500.
- * @param {Route.LoaderArgs}
- */
-function loadDeferredData({context}) {
-  return {};
 }
 
 export default function Collections() {
   /** @type {LoaderReturnData} */
   const {collections} = useLoaderData();
+  const nodes = collections?.nodes ?? [];
 
   return (
-    <div className="collections">
-      <h1>Collections</h1>
-      <PaginatedResourceSection
-        connection={collections}
-        resourcesClassName="collections-grid"
-      >
-        {({node: collection, index}) => (
-          <CollectionItem
+    <section className="mx-auto max-w-7xl px-6 py-16">
+      <div className="flex flex-col justify-between gap-4 border-b border-[#9C7A3F]/25 pb-8 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
+            Archive Directory
+          </p>
+          <h1 className="at-serif mt-2 text-5xl font-light text-[#D4B478] sm:text-6xl">
+            Collections
+          </h1>
+        </div>
+        <Link
+          to="/collections/all"
+          prefetch="intent"
+          className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/80 transition hover:text-[#D4B478]"
+        >
+          Shop All Pieces <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+
+      <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        {nodes.map((collection, index) => (
+          <Link
             key={collection.id}
-            collection={collection}
-            index={index}
-          />
-        )}
-      </PaginatedResourceSection>
-    </div>
-  );
-}
+            to={`/collections/${collection.handle}`}
+            prefetch="intent"
+            data-cursor="grow"
+            className="group flex flex-col overflow-hidden rounded-[24px] border border-[#9C7A3F]/25 bg-[#181511] transition duration-700 hover:border-[#D4B478]/70"
+          >
+            <div className="aspect-[4/5] w-full overflow-hidden bg-[#1D1914]">
+              {collection.image ? (
+                <Image
+                  alt={collection.image.altText || collection.title}
+                  aspectRatio="4/5"
+                  data={collection.image}
+                  loading={index < 3 ? 'eager' : 'lazy'}
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  className="at-img-luxury h-full w-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center px-6 text-center">
+                  <span className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
+                    Arch &amp; Thread
+                  </span>
+                  <span className="at-serif mt-2 text-4xl font-light text-[#D4B478]">
+                    {collection.title}
+                  </span>
+                </div>
+              )}
+            </div>
+            <div className="flex flex-1 items-center justify-between p-6">
+              <div>
+                <h2 className="at-serif text-3xl font-light text-[#EFE8DA] transition-colors group-hover:text-[#D4B478]">
+                  {collection.title}
+                </h2>
+                {collection.description && (
+                  <p className="mt-1 line-clamp-2 text-xs text-[#EFE8DA]/60">
+                    {collection.description}
+                  </p>
+                )}
+              </div>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[#D4B478] transition-transform group-hover:translate-x-1" />
+            </div>
+          </Link>
+        ))}
+      </div>
 
-/**
- * @param {{
- *   collection: CollectionFragment;
- *   index: number;
- * }}
- */
-function CollectionItem({collection, index}) {
-  return (
-    <Link
-      className="collection-item"
-      key={collection.id}
-      to={`/collections/${collection.handle}`}
-      prefetch="intent"
-    >
-      {collection?.image && (
-        <Image
-          alt={collection.image.altText || collection.title}
-          aspectRatio="1/1"
-          data={collection.image}
-          loading={index < 3 ? 'eager' : undefined}
-          sizes="(min-width: 45em) 400px, 100vw"
-        />
-      )}
-      <h5>{collection.title}</h5>
-    </Link>
+      <div className="mt-14 text-center">
+        <MagneticButton to="/collections/all">
+          Explore Full Catalog
+        </MagneticButton>
+      </div>
+    </section>
   );
 }
 
@@ -101,6 +111,7 @@ const COLLECTIONS_QUERY = `#graphql
     id
     title
     handle
+    description
     image {
       id
       url
@@ -118,9 +129,9 @@ const COLLECTIONS_QUERY = `#graphql
     $startCursor: String
   ) @inContext(country: $country, language: $language) {
     collections(
-      first: $first,
-      last: $last,
-      before: $startCursor,
+      first: $first
+      last: $last
+      before: $startCursor
       after: $endCursor
     ) {
       nodes {

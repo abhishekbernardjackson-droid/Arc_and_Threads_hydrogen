@@ -1,78 +1,63 @@
 import {useLoaderData} from 'react-router';
 import {getPaginationVariables} from '@shopify/hydrogen';
-import {PaginatedResourceSection} from '~/components/PaginatedResourceSection';
-import {ProductItem} from '~/components/ProductItem';
+import CollectionCatalog from '~/components/CollectionCatalog';
 
 /**
  * @type {Route.MetaFunction}
  */
 export const meta = () => {
-  return [{title: `Hydrogen | Products`}];
+  return [{title: 'ARCH & THREAD | Shop All'}];
 };
+
+function parseCatalogSort(sortParam) {
+  switch (sortParam) {
+    case 'newest':
+      return {sortKey: 'CREATED_AT', reverse: true};
+    case 'best-selling':
+      return {sortKey: 'BEST_SELLING', reverse: false};
+    case 'price-asc':
+      return {sortKey: 'PRICE', reverse: false};
+    case 'price-desc':
+      return {sortKey: 'PRICE', reverse: true};
+    default:
+      return {sortKey: 'RELEVANCE', reverse: false};
+  }
+}
 
 /**
  * @param {Route.LoaderArgs} args
  */
-export async function loader(args) {
-  // Start fetching non-critical data without blocking time to first byte
-  const deferredData = loadDeferredData(args);
-
-  // Await the critical data required to render initial state of the page
-  const criticalData = await loadCriticalData(args);
-
-  return {...deferredData, ...criticalData};
-}
-
-/**
- * Load data necessary for rendering content above the fold. This is the critical data
- * needed to render the page. If it's unavailable, the whole page should 400 or 500 error.
- * @param {Route.LoaderArgs}
- */
-async function loadCriticalData({context, request}) {
+export async function loader({context, request}) {
   const {storefront} = context;
+  const url = new URL(request.url);
+  const {sortKey, reverse} = parseCatalogSort(url.searchParams.get('sort'));
   const paginationVariables = getPaginationVariables(request, {
-    pageBy: 8,
+    pageBy: 24,
   });
 
-  const [{products}] = await Promise.all([
-    storefront.query(CATALOG_QUERY, {
-      variables: {...paginationVariables},
-    }),
-    // Add other queries here, so that they are loaded in parallel
-  ]);
+  const {products} = await storefront.query(CATALOG_QUERY, {
+    variables: {
+      sortKey,
+      reverse,
+      ...paginationVariables,
+    },
+  });
+
   return {products};
 }
 
-/**
- * Load data for rendering content below the fold. This data is deferred and will be
- * fetched after the initial page load. If it's unavailable, the page should still 200.
- * Make sure to not throw any errors here, as it will cause the page to 500.
- * @param {Route.LoaderArgs}
- */
-function loadDeferredData({context}) {
-  return {};
-}
-
-export default function Collection() {
+export default function CollectionAll() {
   /** @type {LoaderReturnData} */
   const {products} = useLoaderData();
 
   return (
-    <div className="collection">
-      <h1>Products</h1>
-      <PaginatedResourceSection
-        connection={products}
-        resourcesClassName="products-grid"
-      >
-        {({node: product, index}) => (
-          <ProductItem
-            key={product.id}
-            product={product}
-            loading={index < 8 ? 'eager' : undefined}
-          />
-        )}
-      </PaginatedResourceSection>
-    </div>
+    <CollectionCatalog
+      title="Collections"
+      description="Explore the complete Arch & Thread archive — live inventory from our atelier."
+      activeHandle="all"
+      products={products.nodes}
+      pageInfo={products.pageInfo}
+    />
   );
 }
 
@@ -85,6 +70,8 @@ const COLLECTION_ITEM_FRAGMENT = `#graphql
     id
     handle
     title
+    productType
+    availableForSale
     featuredImage {
       id
       altText
@@ -100,10 +87,20 @@ const COLLECTION_ITEM_FRAGMENT = `#graphql
         ...MoneyCollectionItem
       }
     }
+    compareAtPriceRange {
+      minVariantPrice {
+        ...MoneyCollectionItem
+      }
+    }
+    options {
+      name
+      optionValues {
+        name
+      }
+    }
   }
 `;
 
-// NOTE: https://shopify.dev/docs/api/storefront/latest/objects/product
 const CATALOG_QUERY = `#graphql
   query Catalog(
     $country: CountryCode
@@ -112,8 +109,17 @@ const CATALOG_QUERY = `#graphql
     $last: Int
     $startCursor: String
     $endCursor: String
+    $sortKey: ProductSortKeys
+    $reverse: Boolean
   ) @inContext(country: $country, language: $language) {
-    products(first: $first, last: $last, before: $startCursor, after: $endCursor) {
+    products(
+      first: $first
+      last: $last
+      before: $startCursor
+      after: $endCursor
+      sortKey: $sortKey
+      reverse: $reverse
+    ) {
       nodes {
         ...CollectionItem
       }

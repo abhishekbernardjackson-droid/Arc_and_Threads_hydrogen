@@ -4,7 +4,7 @@ import {Link, useLoaderData} from 'react-router';
  * @type {Route.MetaFunction}
  */
 export const meta = ({data}) => {
-  return [{title: `Hydrogen | ${data?.policy.title ?? ''}`}];
+  return [{title: `ARCH & THREAD | ${data?.policy?.title ?? 'Policy'}`}];
 };
 
 /**
@@ -44,16 +44,22 @@ export default function Policy() {
   const {policy} = useLoaderData();
 
   return (
-    <div className="policy">
-      <br />
-      <br />
-      <div>
-        <Link to="/policies">← Back to Policies</Link>
-      </div>
-      <br />
-      <h1>{policy.title}</h1>
-      <div dangerouslySetInnerHTML={{__html: policy.body}} />
-    </div>
+    <section className="mx-auto max-w-4xl px-6 py-16">
+      <Link
+        to="/policies"
+        prefetch="intent"
+        className="inline-block text-xs uppercase tracking-[0.22em] text-[#9C7A3F] transition hover:text-[#D4B478]"
+      >
+        ← Back to Policies
+      </Link>
+      <h1 className="at-serif mt-4 border-b border-[#9C7A3F]/25 pb-6 text-5xl font-light text-[#D4B478]">
+        {policy.title}
+      </h1>
+      <div
+        className="mt-8 space-y-4 text-sm leading-relaxed text-[#EFE8DA]/80 [&_a]:text-[#D4B478] [&_a]:underline [&_h2]:at-serif [&_h2]:mt-8 [&_h2]:text-3xl [&_h2]:text-[#D4B478] [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5"
+        dangerouslySetInnerHTML={{__html: policy.body}}
+      />
+    </section>
   );
 }
 

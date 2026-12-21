@@ -8,7 +8,7 @@ import {getEmptyPredictiveSearchResult} from '~/lib/search';
  * @type {Route.MetaFunction}
  */
 export const meta = () => {
-  return [{title: `Hydrogen | Search`}];
+  return [{title: `ARCH & THREAD | Search`}];
 };
 
 /**
@@ -38,39 +38,64 @@ export default function SearchPage() {
   if (type === 'predictive') return null;
 
   return (
-    <div className="search">
-      <h1>Search</h1>
-      <SearchForm>
-        {({inputRef}) => (
-          <>
-            <input
-              defaultValue={term}
-              name="q"
-              placeholder="Search…"
-              ref={inputRef}
-              type="search"
-            />
-            &nbsp;
-            <button type="submit">Search</button>
-          </>
-        )}
-      </SearchForm>
-      {error && <p style={{color: 'red'}}>{error}</p>}
-      {!term || !result?.total ? (
-        <SearchResults.Empty />
-      ) : (
-        <SearchResults result={result} term={term}>
-          {({articles, pages, products, term}) => (
-            <div>
-              <SearchResults.Products products={products} term={term} />
-              <SearchResults.Pages pages={pages} term={term} />
-              <SearchResults.Articles articles={articles} term={term} />
-            </div>
+    <section className="mx-auto max-w-7xl px-6 py-16">
+      <div className="border-b border-[#9C7A3F]/25 pb-8">
+        <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
+          Archive Index
+        </p>
+        <h1 className="at-serif mt-2 text-5xl font-light text-[#D4B478] sm:text-6xl">
+          Search
+        </h1>
+
+        <SearchForm className="mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row">
+          {({inputRef}) => (
+            <>
+              <input
+                defaultValue={term}
+                name="q"
+                placeholder="Search sweatshirts, footwear, timepieces..."
+                ref={inputRef}
+                type="search"
+                className="flex-1 rounded-[16px] border border-[#9C7A3F]/40 bg-[#181511] px-5 py-3.5 text-sm text-[#EFE8DA] placeholder:text-[#EFE8DA]/40 focus:border-[#D4B478] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="at-btn-fill rounded-[16px] border border-[#9C7A3F] px-7 py-3.5 text-xs font-medium uppercase tracking-[0.22em] text-[#EFE8DA]"
+              >
+                Search
+              </button>
+            </>
           )}
-        </SearchResults>
+        </SearchForm>
+      </div>
+
+      {error && (
+        <p className="mt-6 rounded-[16px] border border-red-400/30 bg-red-950/30 px-4 py-3 text-xs text-red-300">
+          {error}
+        </p>
       )}
+
+      <div className="mt-10">
+        {!term ? (
+          <p className="text-sm text-[#EFE8DA]/60">
+            Enter a keyword above to search the Arch &amp; Thread archive.
+          </p>
+        ) : !result?.total ? (
+          <SearchResults.Empty term={term} />
+        ) : (
+          <SearchResults result={result} term={term}>
+            {({articles, pages, products, term: searchTerm}) => (
+              <div className="space-y-14">
+                <SearchResults.Products products={products} term={searchTerm} />
+                <SearchResults.Pages pages={pages} term={searchTerm} />
+                <SearchResults.Articles articles={articles} term={searchTerm} />
+              </div>
+            )}
+          </SearchResults>
+        )}
+      </div>
       <Analytics.SearchView data={{searchTerm: term, searchResults: result}} />
-    </div>
+    </section>
   );
 }
 

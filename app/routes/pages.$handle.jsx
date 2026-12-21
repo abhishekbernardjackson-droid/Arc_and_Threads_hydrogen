@@ -5,7 +5,7 @@ import {redirectIfHandleIsLocalized} from '~/lib/redirect';
  * @type {Route.MetaFunction}
  */
 export const meta = ({data}) => {
-  return [{title: `Hydrogen | ${data?.page.title ?? ''}`}];
+  return [{title: `ARCH & THREAD | ${data?.page?.title ?? ''}`}];
 };
 
 /**
@@ -66,12 +66,20 @@ export default function Page() {
   const {page} = useLoaderData();
 
   return (
-    <div className="page">
-      <header>
-        <h1>{page.title}</h1>
+    <section className="mx-auto max-w-4xl px-6 py-16">
+      <header className="border-b border-[#9C7A3F]/25 pb-6">
+        <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
+          Arch &amp; Thread
+        </p>
+        <h1 className="at-serif mt-2 text-5xl font-light text-[#D4B478]">
+          {page.title}
+        </h1>
       </header>
-      <main dangerouslySetInnerHTML={{__html: page.body}} />
-    </div>
+      <div
+        className="mt-8 space-y-4 text-sm leading-relaxed text-[#EFE8DA]/80 [&_a]:text-[#D4B478] [&_a]:underline [&_h2]:at-serif [&_h2]:mt-8 [&_h2]:text-3xl [&_h2]:text-[#D4B478] [&_ul]:list-disc [&_ul]:space-y-1.5 [&_ul]:pl-5"
+        dangerouslySetInnerHTML={{__html: page.body}}
+      />
+    </section>
   );
 }
 
