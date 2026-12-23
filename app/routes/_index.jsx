@@ -7,9 +7,10 @@ import {
   JOURNAL_ARTICLES,
 } from '~/lib/editorial';
 import MagneticButton from '~/components/MagneticButton';
-import VideoCurtain from '~/components/VideoCurtain';
+import HeroSlides from '~/components/HeroSlides';
 import Carousel3DStage from '~/components/Carousel3DStage';
 import ProductCard from '~/components/ProductCard';
+import {HERO_SLIDES_QUERY, parseHeroSlides} from '~/lib/heroSlides';
 
 /**
  * @type {Route.MetaFunction}
@@ -24,34 +25,49 @@ export const meta = () => {
 export async function loader({context}) {
   const {storefront} = context;
 
-  const [collectionsRes, newestRes, bestsellersRes] = await Promise.all([
-    storefront.query(HOME_COLLECTIONS_QUERY, {
-      cache: storefront.CacheShort(),
-    }),
-    storefront.query(HOME_PRODUCTS_QUERY, {
-      cache: storefront.CacheShort(),
-      variables: {sortKey: 'CREATED_AT', reverse: true, first: 20},
-    }),
-    storefront.query(HOME_PRODUCTS_QUERY, {
-      cache: storefront.CacheShort(),
-      variables: {sortKey: 'BEST_SELLING', reverse: false, first: 8},
-    }),
-  ]);
+  const [collectionsRes, newestRes, bestsellersRes, heroSlidesRes] =
+    await Promise.all([
+      storefront.query(HOME_COLLECTIONS_QUERY, {
+        cache: storefront.CacheShort(),
+      }),
+      storefront.query(HOME_PRODUCTS_QUERY, {
+        cache: storefront.CacheShort(),
+        variables: {sortKey: 'CREATED_AT', reverse: true, first: 20},
+      }),
+      storefront.query(HOME_PRODUCTS_QUERY, {
+        cache: storefront.CacheShort(),
+        variables: {sortKey: 'BEST_SELLING', reverse: false, first: 8},
+      }),
+      storefront
+        .query(HERO_SLIDES_QUERY, {
+          cache: storefront.CacheCustom({
+            mode: 'public',
+            maxAge: 60,
+            staleWhileRevalidate: 60,
+          }),
+        })
+        .catch((error) => {
+          console.error('HeroSlides metaobject query failed:', error);
+          return null;
+        }),
+    ]);
 
   const collections = collectionsRes?.collections?.nodes ?? [];
   const allProducts = newestRes?.products?.nodes ?? [];
   const bestsellers = bestsellersRes?.products?.nodes ?? allProducts;
+  const heroSlides = parseHeroSlides(heroSlidesRes?.metaobjects?.nodes);
 
   return {
     collections,
     allProducts,
     bestsellers,
+    heroSlides,
   };
 }
 
 export default function Homepage() {
   /** @type {LoaderReturnData} */
-  const {collections, allProducts, bestsellers} = useLoaderData();
+  const {collections, allProducts, bestsellers, heroSlides} = useLoaderData();
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -158,8 +174,9 @@ export default function Homepage() {
         />
       </div>
 
-      {/* 1. Split Cinema Video Hero */}
-      <VideoCurtain
+      {/* 1. Dynamic Shopify Admin Hero Slides (falls back to VideoCurtain) */}
+      <HeroSlides
+        slides={heroSlides}
         reducedMotion={reducedMotion}
         noTopPadding
         collectionLabels={collectionLabels}
@@ -353,6 +370,8 @@ export default function Homepage() {
                   <img
                     src={s.image}
                     alt={s.title}
+                    loading="lazy"
+                    decoding="async"
                     className="h-56 w-full rounded-[18px] object-cover"
                   />
                   <span className="text-[11px] uppercase tracking-[0.25em] text-[#9C7A3F]">
@@ -402,6 +421,8 @@ export default function Homepage() {
                     key={activeCraft.image}
                     src={activeCraft.image}
                     alt={activeCraft.title}
+                    loading="lazy"
+                    decoding="async"
                     className="at-img-luxury aspect-[4/3] w-full object-cover"
                   />
                 </div>
@@ -419,6 +440,8 @@ export default function Homepage() {
               <img
                 src={BESPOKE_EDITORIAL_IMAGE}
                 alt="Arch & Thread Bespoke Atelier Fitting"
+                loading="lazy"
+                decoding="async"
                 className="at-img-luxury aspect-[4/5] w-full object-cover"
               />
             </div>
@@ -482,6 +505,8 @@ export default function Homepage() {
                 <img
                   src={article.image}
                   alt={article.title}
+                  loading="lazy"
+                  decoding="async"
                   className="at-img-luxury h-full w-full object-cover"
                 />
               </div>

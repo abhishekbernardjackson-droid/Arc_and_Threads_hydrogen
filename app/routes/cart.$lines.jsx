@@ -20,7 +20,7 @@ import {redirect} from 'react-router';
  * @param {Route.LoaderArgs}
  */
 export async function loader({request, context, params}) {
-  const {cart} = context;
+  const {cart, customerAccount} = context;
   const {lines} = params;
   if (!lines) return redirect('/cart');
   const linesMap = lines.split(',').map((line) => {
@@ -57,9 +57,29 @@ export async function loader({request, context, params}) {
   // Update cart id in cookie
   const headers = cart.setCartId(cartResult.id);
 
+  // Enforce sign-in on the server before sending to Shopify Checkout.
+  // Guests keep their newly created cart cookie and return to /cart after sign-in.
+  const isLoggedIn = await customerAccount.isLoggedIn();
+  if (!isLoggedIn) {
+    return redirect('/account/login?return_to=%2Fcart', {headers});
+  }
+
+  let checkoutUrl = cartResult.checkoutUrl;
+  try {
+    const customerAccessToken = await customerAccount.getAccessToken();
+    if (customerAccessToken) {
+      const updated = await cart.updateBuyerIdentity({customerAccessToken});
+      if (updated?.cart?.checkoutUrl) {
+        checkoutUrl = updated.cart.checkoutUrl;
+      }
+    }
+  } catch {
+    // Fall back to existing checkoutUrl
+  }
+
   // redirect to checkout
-  if (cartResult.checkoutUrl) {
-    return redirect(cartResult.checkoutUrl, {headers});
+  if (checkoutUrl) {
+    return redirect(checkoutUrl, {headers});
   } else {
     throw new Error('No checkout URL found');
   }

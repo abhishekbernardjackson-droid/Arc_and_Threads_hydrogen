@@ -23,6 +23,7 @@ export function PageLayout({
   collections = [],
   footer,
   header,
+  isLoggedIn,
   publicStoreDomain,
 }) {
   const [reducedMotion, setReducedMotion] = useState(false);
@@ -61,10 +62,15 @@ export function PageLayout({
         )}
         <CustomCursor reducedMotion={reducedMotion} />
 
-        <CartAside cart={cart} />
+        <CartAside cart={cart} isLoggedIn={isLoggedIn} />
         <SearchAside />
 
-        <Header header={header} cart={cart} collections={collections} />
+        <Header
+          header={header}
+          cart={cart}
+          collections={collections}
+          isLoggedIn={isLoggedIn}
+        />
 
         <main>{children}</main>
 
@@ -121,14 +127,43 @@ function FloatingCartButton({count}) {
 }
 
 /**
- * @param {{cart: PageLayoutProps['cart']}}
+ * @param {{cart: PageLayoutProps['cart']; isLoggedIn: PageLayoutProps['isLoggedIn']}}
  */
-function CartAside({cart}) {
+function CartAside({cart, isLoggedIn}) {
   return (
     <Aside type="cart" heading="ATELIER BAG">
       <Suspense fallback={<p className="p-4 text-xs text-[#EFE8DA]/60">Loading bag...</p>}>
         <Await resolve={cart}>
-          {(resolvedCart) => <CartMain cart={resolvedCart} layout="aside" />}
+          {(resolvedCart) => (
+            <Suspense
+              fallback={
+                <CartMain
+                  cart={resolvedCart}
+                  layout="aside"
+                  isLoggedIn={false}
+                />
+              }
+            >
+              <Await
+                resolve={isLoggedIn}
+                errorElement={
+                  <CartMain
+                    cart={resolvedCart}
+                    layout="aside"
+                    isLoggedIn={false}
+                  />
+                }
+              >
+                {(loggedIn) => (
+                  <CartMain
+                    cart={resolvedCart}
+                    layout="aside"
+                    isLoggedIn={Boolean(loggedIn)}
+                  />
+                )}
+              </Await>
+            </Suspense>
+          )}
         </Await>
       </Suspense>
     </Aside>

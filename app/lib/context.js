@@ -1,6 +1,7 @@
 import {createHydrogenContext} from '@shopify/hydrogen';
 import {AppSession} from '~/lib/session';
 import {CART_QUERY_FRAGMENT} from '~/lib/fragments';
+import {sanitizeReturnTo} from '~/lib/redirectSafety';
 
 // Define the additional context object
 const additionalContext = {
@@ -36,6 +37,9 @@ export async function createHydrogenRouterContext(
     AppSession.init(request, [env.SESSION_SECRET]),
   ]);
 
+  const requestUrl = new URL(request.url);
+  const returnToPath = `${requestUrl.pathname}${requestUrl.search}`;
+
   const hydrogenContext = createHydrogenContext(
     {
       env,
@@ -47,6 +51,21 @@ export async function createHydrogenRouterContext(
       i18n: {language: 'EN', country: 'US'},
       cart: {
         queryFragment: CART_QUERY_FRAGMENT,
+      },
+      customerAccount: {
+        customAuthStatusHandler: () => {
+          const loginUrl = new URL('/account/login', requestUrl.origin);
+          const safeReturnTo = sanitizeReturnTo(returnToPath, '');
+          if (safeReturnTo) {
+            loginUrl.searchParams.set('return_to', safeReturnTo);
+          }
+          return new Response(null, {
+            status: 302,
+            headers: {
+              Location: `${loginUrl.pathname}${loginUrl.search}`,
+            },
+          });
+        },
       },
     },
     additionalContext,

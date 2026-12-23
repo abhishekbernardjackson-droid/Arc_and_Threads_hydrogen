@@ -32,7 +32,7 @@ function getLineItemChildrenMap(lines) {
  * The main cart component used by both /cart and the slide-over CartAside.
  * @param {CartMainProps}
  */
-export function CartMain({layout, cart: originalCart}) {
+export function CartMain({layout, cart: originalCart, isLoggedIn = false}) {
   const cart = useOptimisticCart(originalCart);
   const linesCount = Boolean(cart?.lines?.nodes?.length || 0);
   const cartHasItems = cart?.totalQuantity ? cart.totalQuantity > 0 : false;
@@ -68,7 +68,7 @@ export function CartMain({layout, cart: originalCart}) {
           </div>
           {cartHasItems && (
             <div className="lg:col-span-5">
-              <CartSummary cart={cart} layout={layout} />
+              <CartSummary cart={cart} layout={layout} isLoggedIn={isLoggedIn} />
             </div>
           )}
         </div>
@@ -89,7 +89,9 @@ export function CartMain({layout, cart: originalCart}) {
               ))}
             </ul>
           </div>
-          {cartHasItems && <CartSummary cart={cart} layout={layout} />}
+          {cartHasItems && (
+            <CartSummary cart={cart} layout={layout} isLoggedIn={isLoggedIn} />
+          )}
         </>
       )}
     </section>
@@ -134,6 +136,7 @@ function CartEmpty({layout}) {
  * @typedef {{
  *   cart: CartApiQueryFragment | null;
  *   layout: CartLayout;
+ *   isLoggedIn?: boolean;
  * }} CartMainProps
  */
 /** @typedef {{[parentId: string]: CartLine[]}} LineItemChildrenMap */

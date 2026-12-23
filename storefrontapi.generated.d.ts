@@ -388,6 +388,108 @@ export type NavCollectionsQuery = {
   };
 };
 
+export type HeroSlidesQueryVariables = StorefrontAPI.Exact<{
+  country?: StorefrontAPI.InputMaybe<StorefrontAPI.CountryCode>;
+  language?: StorefrontAPI.InputMaybe<StorefrontAPI.LanguageCode>;
+}>;
+
+export type HeroSlidesQuery = {
+  metaobjects: {
+    nodes: Array<
+      Pick<StorefrontAPI.Metaobject, 'id' | 'handle'> & {
+        media?: StorefrontAPI.Maybe<{
+          reference?: StorefrontAPI.Maybe<
+            | {
+                __typename:
+                  | 'Article'
+                  | 'Collection'
+                  | 'GenericFile'
+                  | 'Metaobject'
+                  | 'Model3d'
+                  | 'Page'
+                  | 'Product'
+                  | 'ProductVariant';
+              }
+            | ({__typename: 'MediaImage'} & Pick<
+                StorefrontAPI.MediaImage,
+                'id' | 'alt'
+              > & {
+                  image?: StorefrontAPI.Maybe<
+                    Pick<
+                      StorefrontAPI.Image,
+                      'id' | 'url' | 'altText' | 'width' | 'height'
+                    >
+                  >;
+                })
+            | ({__typename: 'Video'} & Pick<
+                StorefrontAPI.Video,
+                'id' | 'alt'
+              > & {
+                  previewImage?: StorefrontAPI.Maybe<
+                    Pick<
+                      StorefrontAPI.Image,
+                      'url' | 'altText' | 'width' | 'height'
+                    >
+                  >;
+                  sources: Array<
+                    Pick<
+                      StorefrontAPI.VideoSource,
+                      'url' | 'mimeType' | 'format' | 'width' | 'height'
+                    >
+                  >;
+                })
+          >;
+        }>;
+        mobileImage?: StorefrontAPI.Maybe<{
+          reference?: StorefrontAPI.Maybe<
+            | {
+                __typename:
+                  | 'Article'
+                  | 'Collection'
+                  | 'GenericFile'
+                  | 'Metaobject'
+                  | 'Model3d'
+                  | 'Page'
+                  | 'Product'
+                  | 'ProductVariant'
+                  | 'Video';
+              }
+            | ({__typename: 'MediaImage'} & Pick<
+                StorefrontAPI.MediaImage,
+                'id' | 'alt'
+              > & {
+                  image?: StorefrontAPI.Maybe<
+                    Pick<
+                      StorefrontAPI.Image,
+                      'id' | 'url' | 'altText' | 'width' | 'height'
+                    >
+                  >;
+                })
+          >;
+        }>;
+        heading?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.MetaobjectField, 'value'>
+        >;
+        subheading?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.MetaobjectField, 'value'>
+        >;
+        buttonLabel?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.MetaobjectField, 'value'>
+        >;
+        buttonLink?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.MetaobjectField, 'value'>
+        >;
+        sortOrder?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.MetaobjectField, 'value'>
+        >;
+        active?: StorefrontAPI.Maybe<
+          Pick<StorefrontAPI.MetaobjectField, 'value'>
+        >;
+      }
+    >;
+  };
+};
+
 export type HomeProductFragment = Pick<
   StorefrontAPI.Product,
   'id' | 'title' | 'handle' | 'productType' | 'availableForSale'
@@ -1642,6 +1744,10 @@ interface GeneratedQueryTypes {
   '#graphql\n  query NavCollections(\n    $country: CountryCode\n    $language: LanguageCode\n  ) @inContext(language: $language, country: $country) {\n    collections(first: 12, sortKey: TITLE) {\n      nodes {\n        id\n        title\n        handle\n      }\n    }\n  }\n': {
     return: NavCollectionsQuery;
     variables: NavCollectionsQueryVariables;
+  };
+  '#graphql\n  query HeroSlides($country: CountryCode, $language: LanguageCode)\n    @inContext(country: $country, language: $language) {\n    metaobjects(type: "hero_slide", first: 20) {\n      nodes {\n        id\n        handle\n        media: field(key: "media") {\n          reference {\n            __typename\n            ... on MediaImage {\n              id\n              alt\n              image {\n                id\n                url\n                altText\n                width\n                height\n              }\n            }\n            ... on Video {\n              id\n              alt\n              previewImage {\n                url\n                altText\n                width\n                height\n              }\n              sources {\n                url\n                mimeType\n                format\n                width\n                height\n              }\n            }\n          }\n        }\n        mobileImage: field(key: "mobile_image") {\n          reference {\n            __typename\n            ... on MediaImage {\n              id\n              alt\n              image {\n                id\n                url\n                altText\n                width\n                height\n              }\n            }\n          }\n        }\n        heading: field(key: "heading") {\n          value\n        }\n        subheading: field(key: "subheading") {\n          value\n        }\n        buttonLabel: field(key: "button_label") {\n          value\n        }\n        buttonLink: field(key: "button_link") {\n          value\n        }\n        sortOrder: field(key: "sort_order") {\n          value\n        }\n        active: field(key: "active") {\n          value\n        }\n      }\n    }\n  }\n': {
+    return: HeroSlidesQuery;
+    variables: HeroSlidesQueryVariables;
   };
   '#graphql\n  query HomeCollections($country: CountryCode, $language: LanguageCode)\n    @inContext(country: $country, language: $language) {\n    collections(first: 10, sortKey: TITLE) {\n      nodes {\n        id\n        title\n        handle\n        products(first: 12) {\n          nodes {\n            ...HomeProduct\n          }\n        }\n      }\n    }\n  }\n  #graphql\n  fragment HomeProduct on Product {\n    id\n    title\n    handle\n    productType\n    availableForSale\n    featuredImage {\n      id\n      url\n      altText\n      width\n      height\n    }\n    priceRange {\n      minVariantPrice {\n        amount\n        currencyCode\n      }\n    }\n    compareAtPriceRange {\n      minVariantPrice {\n        amount\n        currencyCode\n      }\n    }\n    selectedOrFirstAvailableVariant(\n      selectedOptions: []\n      ignoreUnknownOptions: true\n      caseInsensitiveMatch: true\n    ) {\n      id\n      availableForSale\n      price {\n        amount\n        currencyCode\n      }\n      compareAtPrice {\n        amount\n        currencyCode\n      }\n    }\n  }\n\n': {
     return: HomeCollectionsQuery;

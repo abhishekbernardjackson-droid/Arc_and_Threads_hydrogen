@@ -1,6 +1,7 @@
 import {useLoaderData, data} from 'react-router';
 import {CartForm} from '@shopify/hydrogen';
 import {CartMain} from '~/components/CartMain';
+import {stripCheckoutUrlIfLoggedOut} from '~/lib/redirectSafety';
 
 /**
  * @type {Route.MetaFunction}
@@ -86,9 +87,12 @@ export async function action({request, context}) {
     headers.set('Location', redirectTo);
   }
 
+  const isLoggedIn = await context.customerAccount.isLoggedIn();
+  const safeCart = stripCheckoutUrlIfLoggedOut(cartResult, isLoggedIn);
+
   return data(
     {
-      cart: cartResult,
+      cart: safeCart,
       errors,
       warnings,
       analytics: {
@@ -103,13 +107,20 @@ export async function action({request, context}) {
  * @param {Route.LoaderArgs}
  */
 export async function loader({context}) {
-  const {cart} = context;
-  return await cart.get();
+  const {cart, customerAccount} = context;
+  const [resolvedCart, isLoggedIn] = await Promise.all([
+    cart.get(),
+    customerAccount.isLoggedIn(),
+  ]);
+  return {
+    cart: stripCheckoutUrlIfLoggedOut(resolvedCart, isLoggedIn),
+    isLoggedIn,
+  };
 }
 
 export default function Cart() {
   /** @type {LoaderReturnData} */
-  const cart = useLoaderData();
+  const {cart, isLoggedIn} = useLoaderData();
 
   return (
     <section className="mx-auto max-w-7xl px-6 py-16">
@@ -120,7 +131,7 @@ export default function Cart() {
         Cart &amp; Checkout
       </h1>
       <div className="mt-10">
-        <CartMain layout="page" cart={cart} />
+        <CartMain layout="page" cart={cart} isLoggedIn={isLoggedIn} />
       </div>
     </section>
   );

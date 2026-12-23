@@ -1,9 +1,27 @@
-import {Suspense, useState} from 'react';
-import {Await, Link, NavLink, useAsyncValue} from 'react-router';
+import {Suspense, useEffect, useRef, useState} from 'react';
+import {
+  Await,
+  Form,
+  Link,
+  NavLink,
+  useAsyncValue,
+  useLocation,
+} from 'react-router';
 import {useAnalytics, useOptimisticCart} from '@shopify/hydrogen';
-import {LayoutGrid, Search, ShoppingBag, X} from 'lucide-react';
+import {
+  ChevronDown,
+  LayoutGrid,
+  LogOut,
+  MapPin,
+  Package,
+  Search,
+  ShoppingBag,
+  User,
+  X,
+} from 'lucide-react';
 import {useAside} from '~/components/Aside';
 import BrandLogo from '~/components/BrandLogo';
+import {sanitizeReturnTo} from '~/lib/redirectSafety';
 
 const PRIMARY_NAV = [
   {to: '/', label: 'Home', end: true},
@@ -17,11 +35,20 @@ const PRIMARY_NAV = [
  *   header?: any;
  *   cart: Promise<any>;
  *   collections?: Array<{id: string; title: string; handle: string}>;
+ *   isLoggedIn?: Promise<boolean>;
  * }}
  */
-export function Header({cart, collections = []}) {
+export function Header({cart, collections = [], isLoggedIn}) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const {open} = useAside();
+  const location = useLocation();
+  const safeReturnTo = sanitizeReturnTo(
+    `${location.pathname}${location.search}`,
+    '',
+  );
+  const loginHref = safeReturnTo
+    ? `/account/login?return_to=${encodeURIComponent(safeReturnTo)}`
+    : '/account/login';
 
   const closeDrawer = () => setDrawerOpen(false);
 
@@ -79,6 +106,21 @@ export function Header({cart, collections = []}) {
             >
               <Search className="h-4 w-4" />
             </button>
+
+            {/* Account icon / menu */}
+            <Suspense fallback={<AccountFallback loginHref={loginHref} />}>
+              <Await
+                resolve={isLoggedIn}
+                errorElement={<AccountFallback loginHref={loginHref} />}
+              >
+                {(loggedIn) => (
+                  <AccountHeaderControl
+                    isLoggedIn={Boolean(loggedIn)}
+                    loginHref={loginHref}
+                  />
+                )}
+              </Await>
+            </Suspense>
 
             {/* Mobile-only Cart icon button */}
             <Suspense fallback={<MobileCartBadge count={null} />}>
@@ -184,9 +226,244 @@ export function Header({cart, collections = []}) {
               Contact &amp; Stores
             </Link>
           </div>
+
+          <div className="mt-6 border-t border-[#9C7A3F]/20 pt-5">
+            <Suspense
+              fallback={
+                <a
+                  href={loginHref}
+                  onClick={closeDrawer}
+                  className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#D4B478] hover:text-[#EFE8DA]"
+                >
+                  <User className="h-3.5 w-3.5" />
+                  <span>Sign in</span>
+                </a>
+              }
+            >
+              <Await
+                resolve={isLoggedIn}
+                errorElement={
+                  <a
+                    href={loginHref}
+                    onClick={closeDrawer}
+                    className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#D4B478] hover:text-[#EFE8DA]"
+                  >
+                    <User className="h-3.5 w-3.5" />
+                    <span>Sign in</span>
+                  </a>
+                }
+              >
+                {(loggedIn) =>
+                  loggedIn ? (
+                    <div className="flex flex-col gap-2.5">
+                      <span className="text-[10px] uppercase tracking-[0.26em] text-[#9C7A3F]">
+                        Account
+                      </span>
+                      <Link
+                        to="/account"
+                        prefetch="intent"
+                        onClick={closeDrawer}
+                        className="text-left text-xs uppercase tracking-[0.2em] text-[#EFE8DA] hover:text-[#D4B478]"
+                      >
+                        Overview
+                      </Link>
+                      <Link
+                        to="/account/orders"
+                        prefetch="intent"
+                        onClick={closeDrawer}
+                        className="text-left text-xs uppercase tracking-[0.2em] text-[#EFE8DA]/75 hover:text-[#D4B478]"
+                      >
+                        My orders
+                      </Link>
+                      <Link
+                        to="/account/profile"
+                        prefetch="intent"
+                        onClick={closeDrawer}
+                        className="text-left text-xs uppercase tracking-[0.2em] text-[#EFE8DA]/75 hover:text-[#D4B478]"
+                      >
+                        Profile
+                      </Link>
+                      <Link
+                        to="/account/addresses"
+                        prefetch="intent"
+                        onClick={closeDrawer}
+                        className="text-left text-xs uppercase tracking-[0.2em] text-[#EFE8DA]/75 hover:text-[#D4B478]"
+                      >
+                        Addresses
+                      </Link>
+                      <Form method="POST" action="/account/logout">
+                        <button
+                          type="submit"
+                          onClick={closeDrawer}
+                          className="inline-flex items-center gap-2 pt-1 text-left text-xs uppercase tracking-[0.2em] text-[#D4B478]/85 hover:text-[#D4B478]"
+                        >
+                          <LogOut className="h-3.5 w-3.5" />
+                          <span>Sign out</span>
+                        </button>
+                      </Form>
+                    </div>
+                  ) : (
+                    <a
+                      href={loginHref}
+                      onClick={closeDrawer}
+                      className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#D4B478] hover:text-[#EFE8DA]"
+                    >
+                      <User className="h-3.5 w-3.5" />
+                      <span>Sign in / Sign up</span>
+                    </a>
+                  )
+                }
+              </Await>
+            </Suspense>
+          </div>
         </div>
       </div>
     </>
+  );
+}
+
+function AccountFallback({loginHref}) {
+  return (
+    <a
+      href={loginHref}
+      className="flex h-9 items-center justify-center gap-2 rounded-[12px] border border-[#9C7A3F]/40 px-2.5 text-[#EFE8DA]/80 transition hover:border-[#D4B478] hover:text-[#D4B478] sm:rounded-[14px] sm:px-3.5"
+      aria-label="Sign in"
+    >
+      <User className="h-4 w-4" />
+      <span className="hidden text-[11px] uppercase tracking-[0.2em] sm:inline">
+        Sign in
+      </span>
+    </a>
+  );
+}
+
+function AccountHeaderControl({isLoggedIn, loginHref}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  const location = useLocation();
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handleClickOutside(event) {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setMenuOpen(false);
+      }
+    }
+
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [menuOpen]);
+
+  if (!isLoggedIn) {
+    return (
+      <a
+        href={loginHref}
+        className="flex h-9 items-center justify-center gap-2 rounded-[12px] border border-[#9C7A3F]/40 px-2.5 text-[#EFE8DA]/80 transition hover:border-[#D4B478] hover:text-[#D4B478] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B478] sm:rounded-[14px] sm:px-3.5"
+        aria-label="Sign in"
+      >
+        <User className="h-4 w-4" />
+        <span className="hidden text-[11px] uppercase tracking-[0.2em] sm:inline">
+          Sign in
+        </span>
+      </a>
+    );
+  }
+
+  return (
+    <div ref={menuRef} className="relative">
+      <div className="flex h-9 items-center overflow-hidden rounded-[12px] border border-[#D4B478]/50 bg-[#181511] text-[#D4B478] sm:rounded-[14px]">
+        <Link
+          to="/account"
+          prefetch="intent"
+          className="flex h-full items-center gap-1.5 px-2.5 text-[#D4B478] transition hover:bg-[#D4B478]/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D4B478] sm:pl-3 sm:pr-2"
+          aria-label="My account"
+        >
+          <User className="h-4 w-4" />
+          <span className="hidden text-[11px] uppercase tracking-[0.2em] sm:inline">
+            Account
+          </span>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setMenuOpen((prev) => !prev)}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-label="Open account menu"
+          className="flex h-full items-center border-l border-[#9C7A3F]/30 px-1.5 text-[#D4B478]/80 transition hover:bg-[#D4B478]/10 hover:text-[#D4B478] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#D4B478] sm:px-2"
+        >
+          <ChevronDown
+            className={`h-3.5 w-3.5 transition-transform duration-200 ${
+              menuOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+      </div>
+
+      {menuOpen && (
+        <div
+          role="menu"
+          aria-label="Account menu"
+          className="absolute right-0 mt-2 w-52 overflow-hidden rounded-[16px] border border-[#9C7A3F]/35 bg-[#181511] py-1.5 shadow-[0_16px_40px_rgba(0,0,0,0.65)]"
+        >
+          <Link
+            to="/account/orders"
+            role="menuitem"
+            prefetch="intent"
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-2.5 px-4 py-2.5 text-xs tracking-[0.06em] text-[#EFE8DA]/90 transition hover:bg-[#D4B478]/10 hover:text-[#D4B478] focus:bg-[#D4B478]/10 focus:text-[#D4B478] focus:outline-none"
+          >
+            <Package className="h-3.5 w-3.5 text-[#D4B478]" />
+            <span>My orders</span>
+          </Link>
+          <Link
+            to="/account/profile"
+            role="menuitem"
+            prefetch="intent"
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-2.5 px-4 py-2.5 text-xs tracking-[0.06em] text-[#EFE8DA]/90 transition hover:bg-[#D4B478]/10 hover:text-[#D4B478] focus:bg-[#D4B478]/10 focus:text-[#D4B478] focus:outline-none"
+          >
+            <User className="h-3.5 w-3.5 text-[#D4B478]" />
+            <span>Profile</span>
+          </Link>
+          <Link
+            to="/account/addresses"
+            role="menuitem"
+            prefetch="intent"
+            onClick={() => setMenuOpen(false)}
+            className="flex items-center gap-2.5 px-4 py-2.5 text-xs tracking-[0.06em] text-[#EFE8DA]/90 transition hover:bg-[#D4B478]/10 hover:text-[#D4B478] focus:bg-[#D4B478]/10 focus:text-[#D4B478] focus:outline-none"
+          >
+            <MapPin className="h-3.5 w-3.5 text-[#D4B478]" />
+            <span>Addresses</span>
+          </Link>
+          <div className="my-1 border-t border-[#9C7A3F]/20" />
+          <Form method="POST" action="/account/logout">
+            <button
+              type="submit"
+              role="menuitem"
+              className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs tracking-[0.06em] text-[#D4B478] transition hover:bg-[#D4B478]/10 focus:bg-[#D4B478]/10 focus:outline-none"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign out</span>
+            </button>
+          </Form>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -10,6 +10,17 @@ export async function loader() {
  * @param {Route.ActionArgs}
  */
 export async function action({context}) {
+  // Detach customer buyer identity from the active cart before signing out
+  // so signing out and back in never carries stale buyer identity.
+  try {
+    const existingCart = await context.cart.get();
+    if (existingCart?.id) {
+      await context.cart.updateBuyerIdentity({customerAccessToken: null});
+    }
+  } catch {
+    // Never block sign-out if cart update fails
+  }
+
   return context.customerAccount.logout();
 }
 

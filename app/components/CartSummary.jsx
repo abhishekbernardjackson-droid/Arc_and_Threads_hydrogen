@@ -6,7 +6,7 @@ import {useAside} from './Aside';
 /**
  * @param {CartSummaryProps}
  */
-export function CartSummary({cart, layout}) {
+export function CartSummary({cart, layout, isLoggedIn = false}) {
   const {close} = useAside();
   const isPage = layout === 'page';
   const summaryId = useId();
@@ -76,7 +76,8 @@ export function CartSummary({cart, layout}) {
       </p>
 
       <CartCheckoutActions
-        checkoutUrl={cart?.checkoutUrl}
+        isLoggedIn={isLoggedIn}
+        hasItems={Boolean(cart?.totalQuantity && cart.totalQuantity > 0)}
         isPage={isPage}
         onCloseAside={close}
       />
@@ -84,18 +85,36 @@ export function CartSummary({cart, layout}) {
   );
 }
 
-function CartCheckoutActions({checkoutUrl, isPage, onCloseAside}) {
-  if (!checkoutUrl) return null;
+function CartCheckoutActions({isLoggedIn, hasItems, isPage, onCloseAside}) {
+  if (!hasItems) return null;
 
   return (
     <div className="space-y-3 pt-1">
-      <a
-        href={checkoutUrl}
-        target="_self"
-        className="at-btn-fill flex w-full items-center justify-center rounded-[18px] border border-[#D4B478] bg-[#D4B478]/10 px-7 py-3.5 text-xs font-medium uppercase tracking-[0.22em] text-[#EFE8DA]"
-      >
-        Proceed to Checkout →
-      </a>
+      {!isLoggedIn && (
+        <p className="rounded-[14px] border border-[#9C7A3F]/30 bg-[#14120F] px-3.5 py-2.5 text-xs leading-relaxed text-[#EFE8DA]/80">
+          Sign in or create an account to checkout. It only takes your email.
+        </p>
+      )}
+
+      {isLoggedIn ? (
+        <a
+          href="/cart/checkout"
+          target="_self"
+          className="at-btn-fill flex min-h-[46px] w-full items-center justify-center rounded-[18px] border border-[#D4B478] bg-[#D4B478]/10 px-7 py-3.5 text-xs font-medium uppercase tracking-[0.22em] text-[#EFE8DA]"
+        >
+          Proceed to Checkout →
+        </a>
+      ) : (
+        <a
+          href="/account/login?return_to=%2Fcart"
+          target="_self"
+          onClick={onCloseAside}
+          className="flex min-h-[46px] w-full items-center justify-center rounded-[18px] bg-[#D4B478] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#14120F] transition hover:bg-[#e3c68e]"
+        >
+          Sign in to checkout
+        </a>
+      )}
+
       {!isPage && (
         <Link
           to="/cart"
@@ -332,6 +351,7 @@ function RemoveGiftCardForm({
  * @typedef {{
  *   cart: OptimisticCart<CartApiQueryFragment | null>;
  *   layout: CartLayout;
+ *   isLoggedIn?: boolean;
  * }} CartSummaryProps
  */
 /** @typedef {import('storefrontapi.generated').CartApiQueryFragment} CartApiQueryFragment */

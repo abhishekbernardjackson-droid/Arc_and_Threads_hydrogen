@@ -47,12 +47,24 @@ export const CUSTOMER_ORDER_QUERY = `#graphql
     name
     confirmationNumber
     statusPageUrl
+    financialStatus
     fulfillmentStatus
     processedAt
-    fulfillments(first: 1) {
+    fulfillments(first: 10) {
       nodes {
+        id
         status
+        latestShipmentStatus
+        estimatedDeliveryAt
+        trackingInformation {
+          company
+          number
+          url
+        }
       }
+    }
+    totalShipping {
+      ...OrderMoney
     }
     totalTax {
       ...OrderMoney
@@ -67,6 +79,7 @@ export const CUSTOMER_ORDER_QUERY = `#graphql
       name
       formatted(withName: true)
       formattedArea
+      phoneNumber
     }
     discountApplications(first: 100) {
       nodes {
