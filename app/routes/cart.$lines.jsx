@@ -57,20 +57,18 @@ export async function loader({request, context, params}) {
   // Update cart id in cookie
   const headers = cart.setCartId(cartResult.id);
 
-  // Enforce sign-in on the server before sending to Shopify Checkout.
-  // Guests keep their newly created cart cookie and return to /cart after sign-in.
-  const isLoggedIn = await customerAccount.isLoggedIn();
-  if (!isLoggedIn) {
-    return redirect('/account/login?return_to=%2Fcart', {headers});
-  }
-
+  // If the customer is signed in, sync buyerIdentity so their details carry into checkout.
+  // Guests proceed directly to Shopify Checkout without any sign-in gate.
   let checkoutUrl = cartResult.checkoutUrl;
   try {
-    const customerAccessToken = await customerAccount.getAccessToken();
-    if (customerAccessToken) {
-      const updated = await cart.updateBuyerIdentity({customerAccessToken});
-      if (updated?.cart?.checkoutUrl) {
-        checkoutUrl = updated.cart.checkoutUrl;
+    const isLoggedIn = await customerAccount.isLoggedIn();
+    if (isLoggedIn) {
+      const customerAccessToken = await customerAccount.getAccessToken();
+      if (customerAccessToken) {
+        const updated = await cart.updateBuyerIdentity({customerAccessToken});
+        if (updated?.cart?.checkoutUrl) {
+          checkoutUrl = updated.cart.checkoutUrl;
+        }
       }
     }
   } catch {

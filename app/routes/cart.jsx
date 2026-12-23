@@ -1,7 +1,6 @@
 import {useLoaderData, data} from 'react-router';
 import {CartForm} from '@shopify/hydrogen';
 import {CartMain} from '~/components/CartMain';
-import {stripCheckoutUrlIfLoggedOut} from '~/lib/redirectSafety';
 
 /**
  * @type {Route.MetaFunction}
@@ -87,12 +86,9 @@ export async function action({request, context}) {
     headers.set('Location', redirectTo);
   }
 
-  const isLoggedIn = await context.customerAccount.isLoggedIn();
-  const safeCart = stripCheckoutUrlIfLoggedOut(cartResult, isLoggedIn);
-
   return data(
     {
-      cart: safeCart,
+      cart: cartResult,
       errors,
       warnings,
       analytics: {
@@ -113,7 +109,7 @@ export async function loader({context}) {
     customerAccount.isLoggedIn(),
   ]);
   return {
-    cart: stripCheckoutUrlIfLoggedOut(resolvedCart, isLoggedIn),
+    cart: resolvedCart,
     isLoggedIn,
   };
 }
@@ -123,7 +119,7 @@ export default function Cart() {
   const {cart, isLoggedIn} = useLoaderData();
 
   return (
-    <section className="mx-auto max-w-7xl px-6 py-16">
+    <section className="mx-auto max-w-7xl px-6 pb-28 pt-16 lg:pb-16">
       <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
         Atelier Bag
       </p>

@@ -20,7 +20,6 @@ import tailwindStyles from '~/styles/tailwind.css?url';
 import appStyles from '~/styles/app.css?url';
 import coutureStyles from '~/styles/couture.css?url';
 import {PageLayout} from './components/PageLayout';
-import {stripCheckoutUrlIfLoggedOut} from '~/lib/redirectSafety';
 
 /**
  * This is important to avoid re-fetching root queries on sub-navigations
@@ -123,15 +122,9 @@ function loadDeferredData({context}) {
       return null;
     });
 
-  const isLoggedIn = customerAccount.isLoggedIn();
-  const cartPromise = Promise.all([cart.get(), isLoggedIn]).then(
-    ([resolvedCart, loggedIn]) =>
-      stripCheckoutUrlIfLoggedOut(resolvedCart, Boolean(loggedIn)),
-  );
-
   return {
-    cart: cartPromise,
-    isLoggedIn,
+    cart: cart.get(),
+    isLoggedIn: customerAccount.isLoggedIn(),
     footer,
   };
 }

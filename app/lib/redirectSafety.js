@@ -1,6 +1,5 @@
 /**
- * Security helpers for internal return paths, external button links,
- * and server-side checkoutUrl redaction.
+ * Security helpers for internal return paths and external button links.
  */
 
 const BLOCKED_RETURN_PREFIXES = [
@@ -87,21 +86,4 @@ export function sanitizeButtonLink(raw) {
   }
 
   return null;
-}
-
-/**
- * Strips checkoutUrl from a cart object before sending it to the client
- * when the visitor is not signed in.
- *
- * @template T
- * @param {T} cart
- * @param {boolean} isLoggedIn
- * @returns {T}
- */
-export function stripCheckoutUrlIfLoggedOut(cart, isLoggedIn) {
-  if (!cart || isLoggedIn) return cart;
-  return {
-    ...cart,
-    checkoutUrl: null,
-  };
 }

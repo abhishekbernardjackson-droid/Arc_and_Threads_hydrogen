@@ -76,6 +76,8 @@ export function CartSummary({cart, layout, isLoggedIn = false}) {
       </p>
 
       <CartCheckoutActions
+        checkoutUrl={cart?.checkoutUrl}
+        subtotalAmount={cart?.cost?.subtotalAmount}
         isLoggedIn={isLoggedIn}
         hasItems={Boolean(cart?.totalQuantity && cart.totalQuantity > 0)}
         isPage={isPage}
@@ -85,47 +87,82 @@ export function CartSummary({cart, layout, isLoggedIn = false}) {
   );
 }
 
-function CartCheckoutActions({isLoggedIn, hasItems, isPage, onCloseAside}) {
-  if (!hasItems) return null;
+function CartCheckoutActions({
+  checkoutUrl,
+  subtotalAmount,
+  isLoggedIn,
+  hasItems,
+  isPage,
+  onCloseAside,
+}) {
+  if (!hasItems || !checkoutUrl) return null;
 
   return (
-    <div className="space-y-3 pt-1">
-      {!isLoggedIn && (
-        <p className="rounded-[14px] border border-[#9C7A3F]/30 bg-[#14120F] px-3.5 py-2.5 text-xs leading-relaxed text-[#EFE8DA]/80">
-          Sign in or create an account to checkout. It only takes your email.
-        </p>
-      )}
-
-      {isLoggedIn ? (
+    <>
+      <div className="space-y-3 pt-1">
         <a
-          href="/cart/checkout"
+          href={checkoutUrl}
           target="_self"
-          className="at-btn-fill flex min-h-[46px] w-full items-center justify-center rounded-[18px] border border-[#D4B478] bg-[#D4B478]/10 px-7 py-3.5 text-xs font-medium uppercase tracking-[0.22em] text-[#EFE8DA]"
+          className="flex min-h-[46px] w-full items-center justify-center rounded-[18px] bg-[#D4B478] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#14120F] transition hover:bg-[#e3c68e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B478] focus-visible:ring-offset-2 focus-visible:ring-offset-[#181511]"
         >
-          Proceed to Checkout →
+          Checkout
         </a>
-      ) : (
-        <a
-          href="/account/login?return_to=%2Fcart"
-          target="_self"
-          onClick={onCloseAside}
-          className="flex min-h-[46px] w-full items-center justify-center rounded-[18px] bg-[#D4B478] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#14120F] transition hover:bg-[#e3c68e]"
-        >
-          Sign in to checkout
-        </a>
-      )}
 
-      {!isPage && (
-        <Link
-          to="/cart"
-          onClick={onCloseAside}
-          prefetch="intent"
-          className="block text-center text-[11px] uppercase tracking-[0.22em] text-[#D4B478] underline underline-offset-4 hover:text-[#EFE8DA]"
+        {isPage && !isLoggedIn && (
+          <p className="text-center text-xs leading-relaxed text-[#EFE8DA]/65">
+            Have an account?{' '}
+            <a
+              href="/account/login?return_to=%2Fcart"
+              className="text-[#D4B478] underline underline-offset-4 transition hover:text-[#EFE8DA]"
+            >
+              Sign in
+            </a>{' '}
+            for faster checkout and order tracking.
+          </p>
+        )}
+
+        {!isPage && (
+          <Link
+            to="/cart"
+            onClick={onCloseAside}
+            prefetch="intent"
+            className="block text-center text-[11px] uppercase tracking-[0.22em] text-[#D4B478] underline underline-offset-4 hover:text-[#EFE8DA]"
+          >
+            View Full Bag
+          </Link>
+        )}
+      </div>
+
+      {/* Mobile sticky Checkout bar on /cart */}
+      {isPage && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-[#9C7A3F]/35 bg-[#14120F]/95 px-4 pt-3 backdrop-blur-md lg:hidden"
+          style={{paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom))'}}
         >
-          View Full Bag
-        </Link>
+          <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#9C7A3F]">
+                Subtotal
+              </p>
+              <p className="text-base font-semibold text-[#EFE8DA]">
+                {subtotalAmount?.amount ? (
+                  <Money data={subtotalAmount} />
+                ) : (
+                  '-'
+                )}
+              </p>
+            </div>
+            <a
+              href={checkoutUrl}
+              target="_self"
+              className="inline-flex min-h-[46px] flex-1 max-w-[220px] items-center justify-center rounded-[14px] bg-[#D4B478] px-6 text-xs font-semibold uppercase tracking-[0.22em] text-[#14120F] transition hover:bg-[#e3c68e]"
+            >
+              Checkout
+            </a>
+          </div>
+        </div>
       )}
-    </div>
+    </>
   );
 }
 

@@ -1,18 +1,12 @@
 import {redirect} from 'react-router';
 
 /**
- * Server-enforced checkout gate.
- * Guests are redirected to /account/login?return_to=%2Fcart.
- * Signed-in customers have their customerAccessToken synced to the cart's
- * buyerIdentity for single sign-on, then are redirected to Shopify Checkout.
+ * Redirects everyone (guests and signed-in customers) directly to Shopify Checkout.
+ * If the customer is signed in, syncs their customerAccessToken to the cart's
+ * buyerIdentity so their details carry into checkout automatically.
  */
 async function handleCheckoutRedirect(context) {
   const {customerAccount, cart} = context;
-
-  const isLoggedIn = await customerAccount.isLoggedIn();
-  if (!isLoggedIn) {
-    return redirect('/account/login?return_to=%2Fcart');
-  }
 
   const currentCart = await cart.get();
   if (!currentCart?.id || !currentCart?.totalQuantity) {
@@ -23,14 +17,17 @@ async function handleCheckoutRedirect(context) {
   let headers;
 
   try {
-    const customerAccessToken = await customerAccount.getAccessToken();
-    if (customerAccessToken) {
-      const updated = await cart.updateBuyerIdentity({customerAccessToken});
-      if (updated?.cart?.id) {
-        headers = cart.setCartId(updated.cart.id);
-      }
-      if (updated?.cart?.checkoutUrl) {
-        checkoutUrl = updated.cart.checkoutUrl;
+    const isLoggedIn = await customerAccount.isLoggedIn();
+    if (isLoggedIn) {
+      const customerAccessToken = await customerAccount.getAccessToken();
+      if (customerAccessToken) {
+        const updated = await cart.updateBuyerIdentity({customerAccessToken});
+        if (updated?.cart?.id) {
+          headers = cart.setCartId(updated.cart.id);
+        }
+        if (updated?.cart?.checkoutUrl) {
+          checkoutUrl = updated.cart.checkoutUrl;
+        }
       }
     }
   } catch {
