@@ -45,7 +45,11 @@ export function CartMain({layout, cart: originalCart, isLoggedIn = false}) {
   return (
     <section
       aria-label={layout === 'page' ? 'Cart page' : 'Cart drawer'}
-      className={layout === 'aside' ? 'flex h-[calc(100vh-80px)] flex-col justify-between' : ''}
+      className={
+        layout === 'aside'
+          ? 'flex min-h-full flex-col justify-between gap-4 pb-6'
+          : ''
+      }
     >
       {!linesCount ? (
         <CartEmpty layout={layout} />
@@ -74,7 +78,7 @@ export function CartMain({layout, cart: originalCart, isLoggedIn = false}) {
         </div>
       ) : (
         <>
-          <div className="flex-1 overflow-y-auto pr-1">
+          <div className="pr-1">
             <p id="cart-lines-aside" className="sr-only">
               Line items
             </p>
