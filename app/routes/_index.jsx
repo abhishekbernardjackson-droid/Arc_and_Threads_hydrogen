@@ -199,8 +199,8 @@ export default function Homepage() {
       </section>
 
       {/* 3. FEATURED COLLECTION (Horizontal Scrolling Strip) */}
-      <section className="border-y border-[#9C7A3F]/20 bg-[#181511] py-20">
-        <div className="mx-auto flex max-w-7xl items-end justify-between px-6 pb-10">
+      <section className="border-y border-[#9C7A3F]/20 bg-[#070709] py-20">
+        <div className="mx-auto flex max-w-7xl items-end justify-between px-6 pb-6 sm:px-20">
           <div>
             <p className="text-[10px] uppercase tracking-[0.3em] text-[#9C7A3F]">
               02 / Featured Collection
@@ -218,7 +218,7 @@ export default function Homepage() {
           </Link>
         </div>
 
-        <div className="flex gap-6 overflow-x-auto px-6 pb-6">
+        <div className="flex gap-8 overflow-x-auto px-6 py-10 sm:px-20">
           {allProducts.slice(0, 7).map((item, idx) => (
             <ProductCard
               key={item.id}
@@ -233,54 +233,56 @@ export default function Homepage() {
       {/* 3B. NEW ARRIVALS, BESTSELLERS & SHOP ALL */}
       <section
         id="new-arrivals"
-        className="mx-auto max-w-7xl space-y-16 px-6 py-20"
+        className="border-b border-[#9C7A3F]/20 bg-[#070709] py-20"
       >
-        {[
-          {
-            title: 'New Arrivals',
-            tag: 'Fresh Drops',
-            items: allProducts.slice(0, 8),
-          },
-          {
-            title: 'Bestsellers',
-            tag: 'Most Requested',
-            items: bestsellers.slice(0, 8),
-          },
-        ].map((group) => (
-          <div key={group.title}>
-            <div className="flex items-end justify-between border-b border-[#9C7A3F]/20 pb-4">
-              <div>
-                <p className="text-[10px] uppercase tracking-[0.3em] text-[#9C7A3F]">
-                  {group.tag}
-                </p>
-                <h2 className="at-serif mt-1 text-3xl font-light text-[#D4B478] sm:text-4xl">
-                  {group.title}
-                </h2>
+        <div className="mx-auto max-w-7xl space-y-16 px-6 sm:px-20">
+          {[
+            {
+              title: 'New Arrivals',
+              tag: 'Fresh Drops',
+              items: allProducts.slice(0, 8),
+            },
+            {
+              title: 'Bestsellers',
+              tag: 'Most Requested',
+              items: bestsellers.slice(0, 8),
+            },
+          ].map((group) => (
+            <div key={group.title}>
+              <div className="flex items-end justify-between border-b border-[#9C7A3F]/20 pb-4">
+                <div>
+                  <p className="text-[10px] uppercase tracking-[0.3em] text-[#9C7A3F]">
+                    {group.tag}
+                  </p>
+                  <h2 className="at-serif mt-1 text-3xl font-light text-[#D4B478] sm:text-4xl">
+                    {group.title}
+                  </h2>
+                </div>
+                <Link
+                  to="/collections/all"
+                  prefetch="intent"
+                  className="text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/75 hover:text-[#D4B478]"
+                >
+                  Shop All →
+                </Link>
               </div>
-              <Link
-                to="/collections/all"
-                prefetch="intent"
-                className="text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/75 hover:text-[#D4B478]"
-              >
-                Shop All →
-              </Link>
+              <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                {group.items.map((item) => (
+                  <ProductCard
+                    key={`${group.title}-${item.id}`}
+                    product={item}
+                    variant="grid"
+                  />
+                ))}
+              </div>
             </div>
-            <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {group.items.map((item) => (
-                <ProductCard
-                  key={`${group.title}-${item.id}`}
-                  product={item}
-                  variant="grid"
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+          ))}
 
-        <div className="text-center">
-          <MagneticButton reducedMotion={reducedMotion} to="/collections/all">
-            Shop All Pieces
-          </MagneticButton>
+          <div className="text-center">
+            <MagneticButton reducedMotion={reducedMotion} to="/collections/all">
+              Shop All Pieces
+            </MagneticButton>
+          </div>
         </div>
       </section>
 

@@ -17,7 +17,7 @@ export default function ProductCard({
         to={`/products/${product.handle}`}
         prefetch="intent"
         data-cursor="grow"
-        className="group flex w-[290px] flex-shrink-0 flex-col overflow-hidden rounded-[24px] border border-[#9C7A3F]/25 bg-[#14120F] text-left sm:w-[330px]"
+        className="group relative flex w-[290px] flex-shrink-0 flex-col overflow-hidden rounded-[24px] border border-[#9C7A3F]/25 bg-[#14120F] text-left transition-transform duration-500 ease-out hover:z-10 hover:scale-[1.15] sm:w-[330px]"
       >
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#181511]">
           {product.featuredImage ? (
@@ -67,7 +67,7 @@ export default function ProductCard({
       to={`/products/${product.handle}`}
       prefetch="intent"
       data-cursor="grow"
-      className="group overflow-hidden rounded-[20px] border border-[#9C7A3F]/20 bg-[#181511] text-left transition hover:border-[#D4B478]/60"
+      className="group relative overflow-hidden rounded-[20px] border border-[#9C7A3F]/20 bg-[#181511] text-left transition duration-500 ease-out hover:z-10 hover:scale-[1.15] hover:border-[#D4B478]/60"
     >
       <div className="relative aspect-[4/5] overflow-hidden bg-[#14120F]">
         {product.featuredImage ? (
