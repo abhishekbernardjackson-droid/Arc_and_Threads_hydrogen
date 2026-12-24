@@ -25,9 +25,7 @@ import {sanitizeReturnTo} from '~/lib/redirectSafety';
 
 const PRIMARY_NAV = [
   {to: '/', label: 'Home', end: true},
-  {to: '/collections/all', label: 'Shop All'},
-  {to: '/journal', label: 'Journal'},
-  {to: '/bespoke', label: 'Bespoke'},
+  {to: '/collections/all', label: 'Catalogue'},
 ];
 
 /**
@@ -129,15 +127,15 @@ export function Header({cart, collections = [], isLoggedIn}) {
               </Await>
             </Suspense>
 
-            {/* Categories drawer button */}
+            {/* Catalogue drawer button */}
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
               className="at-btn-fill flex h-9 w-9 items-center justify-center rounded-[12px] border border-[#9C7A3F]/60 text-[#EFE8DA] sm:h-auto sm:w-auto sm:gap-2 sm:rounded-[16px] sm:px-4 sm:py-2 sm:text-[11px] sm:uppercase sm:tracking-[0.2em]"
-              aria-label="Open Categories Drawer"
+              aria-label="Open Catalogue Drawer"
             >
               <LayoutGrid className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-              <span className="hidden sm:inline">Categories</span>
+              <span className="hidden sm:inline">Catalogue</span>
             </button>
           </div>
         </div>
@@ -162,9 +160,14 @@ export function Header({cart, collections = [], isLoggedIn}) {
           }`}
         >
           <div className="flex items-center justify-between border-b border-[#9C7A3F]/20 pb-4">
-            <span className="text-[11px] uppercase tracking-[0.26em] text-[#D4B478]">
-              Collections
-            </span>
+            <Link
+              to="/collections/all"
+              prefetch="intent"
+              onClick={closeDrawer}
+              className="text-[11px] uppercase tracking-[0.26em] text-[#D4B478] hover:text-[#EFE8DA]"
+            >
+              Catalogue
+            </Link>
             <button
               type="button"
               onClick={closeDrawer}
@@ -193,7 +196,7 @@ export function Header({cart, collections = [], isLoggedIn}) {
               onClick={closeDrawer}
               className="at-serif text-left text-2xl font-light text-[#D4B478] transition hover:text-[#EFE8DA]"
             >
-              Shop All
+              View Full Catalogue
             </Link>
           </div>
 
@@ -210,20 +213,12 @@ export function Header({cart, collections = [], isLoggedIn}) {
               </Link>
             ))}
             <Link
-              to="/atelier"
-              prefetch="intent"
-              onClick={closeDrawer}
-              className="text-left text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/70 hover:text-[#D4B478]"
-            >
-              Atelier Story
-            </Link>
-            <Link
               to="/contact"
               prefetch="intent"
               onClick={closeDrawer}
               className="text-left text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/70 hover:text-[#D4B478]"
             >
-              Contact &amp; Stores
+              Contact
             </Link>
           </div>
 

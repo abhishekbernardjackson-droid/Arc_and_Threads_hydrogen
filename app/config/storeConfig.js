@@ -18,9 +18,15 @@ export const STORE_CONFIG = {
   /** Short COD label shown when codEnabled is true */
   codLabel: 'Cash on Delivery available',
 
+  /** Optional footer contact email (shown in footer Contact block if set) */
+  contactEmail: '',
+
+  /** Optional footer contact phone (shown in footer Contact block if set) */
+  contactPhone: '',
+
   /** Detailed copy for the Delivery & Returns accordion */
   deliveryAccordionNotes: [
-    'Orders are inspected and dispatched from our atelier within 24–48 business hours.',
+    'Orders are inspected and dispatched within 24–48 business hours.',
     'Complimentary pan-India shipping on prepaid orders.',
     'Easy 7-day returns and size exchanges for unworn pieces with original tags intact.',
   ],

@@ -27,6 +27,14 @@ function parseCollectionSort(sortParam) {
   }
 }
 
+function parseGenderFilter(raw) {
+  const normalized = String(raw || '')
+    .trim()
+    .toLowerCase();
+  if (normalized === 'men' || normalized === 'women') return normalized;
+  return 'all';
+}
+
 /**
  * @param {Route.LoaderArgs} args
  */
@@ -40,6 +48,16 @@ export async function loader({context, params, request}) {
 
   const url = new URL(request.url);
   const {sortKey, reverse} = parseCollectionSort(url.searchParams.get('sort'));
+  const isWatchesCollection = handle.toLowerCase() === 'watches';
+  const activeGender = isWatchesCollection
+    ? parseGenderFilter(url.searchParams.get('gender'))
+    : 'all';
+
+  const filters =
+    isWatchesCollection && activeGender !== 'all'
+      ? [{tag: 'watches'}, {tag: activeGender}]
+      : [];
+
   const paginationVariables = getPaginationVariables(request, {
     pageBy: 24,
   });
@@ -49,6 +67,7 @@ export async function loader({context, params, request}) {
       handle,
       sortKey,
       reverse,
+      filters,
       ...paginationVariables,
     },
   });
@@ -59,12 +78,12 @@ export async function loader({context, params, request}) {
 
   redirectIfHandleIsLocalized(request, {handle, data: collection});
 
-  return {collection};
+  return {collection, isWatchesCollection, activeGender};
 }
 
 export default function Collection() {
   /** @type {LoaderReturnData} */
-  const {collection} = useLoaderData();
+  const {collection, isWatchesCollection, activeGender} = useLoaderData();
 
   return (
     <>
@@ -74,6 +93,7 @@ export default function Collection() {
         activeHandle={collection.handle}
         products={collection.products.nodes}
         pageInfo={collection.products.pageInfo}
+        genderFilter={isWatchesCollection ? {active: activeGender} : null}
       />
       <Analytics.CollectionView
         data={{
@@ -139,6 +159,7 @@ const COLLECTION_QUERY = `#graphql
     $endCursor: String
     $sortKey: ProductCollectionSortKeys
     $reverse: Boolean
+    $filters: [ProductFilter!]
   ) @inContext(country: $country, language: $language) {
     collection(handle: $handle) {
       id
@@ -152,6 +173,7 @@ const COLLECTION_QUERY = `#graphql
         after: $endCursor
         sortKey: $sortKey
         reverse: $reverse
+        filters: $filters
       ) {
         nodes {
           ...ProductItem

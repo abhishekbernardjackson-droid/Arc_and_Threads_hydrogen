@@ -10,9 +10,6 @@ export default function ProductCard({
   variant = 'grid',
 }) {
   const price = product.priceRange?.minVariantPrice;
-  const compareAt = product.compareAtPriceRange?.minVariantPrice;
-  const hasDiscount =
-    compareAt && price && Number(compareAt.amount) > Number(price.amount);
 
   if (variant === 'strip') {
     return (
@@ -57,11 +54,6 @@ export default function ProductCard({
             {price && (
               <span className="text-xl font-semibold text-[#D4B478]">
                 <Money data={price} />
-              </span>
-            )}
-            {hasDiscount && (
-              <span className="text-xs text-[#EFE8DA]/45 line-through">
-                <Money data={compareAt} />
               </span>
             )}
           </div>
@@ -111,11 +103,6 @@ export default function ProductCard({
           {price && (
             <span className="text-xl font-semibold text-[#D4B478]">
               <Money data={price} />
-            </span>
-          )}
-          {hasDiscount && (
-            <span className="text-xs text-[#EFE8DA]/45 line-through">
-              <Money data={compareAt} />
             </span>
           )}
         </div>

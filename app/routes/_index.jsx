@@ -1,11 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Link, useLoaderData} from 'react-router';
 import {ArrowRight} from 'lucide-react';
-import {
-  BESPOKE_EDITORIAL_IMAGE,
-  CRAFT_STEPS,
-  JOURNAL_ARTICLES,
-} from '~/lib/editorial';
+import {CRAFT_STEPS} from '~/lib/editorial';
 import MagneticButton from '~/components/MagneticButton';
 import HeroSlides from '~/components/HeroSlides';
 import Carousel3DStage from '~/components/Carousel3DStage';
@@ -73,10 +69,8 @@ export default function Homepage() {
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeCategory, setActiveCategory] = useState('All');
   const [activeCraftIdx, setActiveCraftIdx] = useState(0);
-  const [journalVisible, setJournalVisible] = useState(false);
 
   const craftRef = useRef(null);
-  const journalRef = useRef(null);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -89,7 +83,6 @@ export default function Homepage() {
   useEffect(() => {
     if (reducedMotion) {
       setScrollProgress(1);
-      setJournalVisible(true);
       return;
     }
 
@@ -115,13 +108,6 @@ export default function Homepage() {
           setActiveCraftIdx(idx);
         }
       }
-
-      if (journalRef.current) {
-        const rect = journalRef.current.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.85) {
-          setJournalVisible(true);
-        }
-      }
     };
 
     onScroll();
@@ -139,17 +125,6 @@ export default function Homepage() {
     const match = collections.find((c) => c.title === activeCategory);
     return match?.products?.nodes ?? [];
   }, [activeCategory, allProducts, collections]);
-
-  const saleProducts = useMemo(() => {
-    const discounted = allProducts.filter((p) => {
-      const price = Number(p.priceRange?.minVariantPrice?.amount ?? 0);
-      const compare = Number(
-        p.compareAtPriceRange?.minVariantPrice?.amount ?? 0,
-      );
-      return compare > price;
-    });
-    return discounted.length > 0 ? discounted.slice(0, 8) : allProducts.slice(0, 8);
-  }, [allProducts]);
 
   const activeCraft = CRAFT_STEPS[activeCraftIdx];
   const collectionLabels =
@@ -254,7 +229,7 @@ export default function Homepage() {
         </div>
       </section>
 
-      {/* 3B. NEW ARRIVALS, BESTSELLERS, SALE & SHOP ALL */}
+      {/* 3B. NEW ARRIVALS, BESTSELLERS & SHOP ALL */}
       <section
         id="new-arrivals"
         className="mx-auto max-w-7xl space-y-16 px-6 py-20"
@@ -269,11 +244,6 @@ export default function Homepage() {
             title: 'Bestsellers',
             tag: 'Most Requested',
             items: bestsellers.slice(0, 8),
-          },
-          {
-            title: 'Sale',
-            tag: 'Archive Editions',
-            items: saleProducts,
           },
         ].map((group) => (
           <div key={group.title}>
@@ -429,105 +399,6 @@ export default function Homepage() {
               </div>
             </div>
           )}
-        </div>
-      </section>
-
-      {/* 5. BESPOKE INVITATION */}
-      <section className="border-y border-[#9C7A3F]/20 bg-[#181511] py-24">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-12 px-6 lg:grid-cols-12">
-          <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-[28px] border border-[#9C7A3F]/30">
-              <img
-                src={BESPOKE_EDITORIAL_IMAGE}
-                alt="Arch & Thread Bespoke Atelier Fitting"
-                loading="lazy"
-                decoding="async"
-                className="at-img-luxury aspect-[4/5] w-full object-cover"
-              />
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 lg:pl-8">
-            <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
-              04 / Private Commission
-            </p>
-            <h2 className="at-serif mt-4 text-4xl font-light leading-tight text-[#D4B478] sm:text-6xl">
-              Tailored to your exact measure.
-            </h2>
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-[#EFE8DA]/75">
-              Custom fits. Hand-finished details. Made to order.
-            </p>
-            <div className="mt-9">
-              <MagneticButton reducedMotion={reducedMotion} to="/bespoke">
-                Request Bespoke Fitting
-              </MagneticButton>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. JOURNAL TEASERS */}
-      <section ref={journalRef} className="mx-auto max-w-7xl px-6 py-24">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#9C7A3F]/25 pb-6 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
-              05 / Stories
-            </p>
-            <h2 className="at-serif mt-2 text-4xl font-light text-[#D4B478] sm:text-5xl">
-              From the Journal
-            </h2>
-          </div>
-          <Link
-            to="/journal"
-            prefetch="intent"
-            className="text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/75 transition hover:text-[#D4B478]"
-          >
-            Read All Stories →
-          </Link>
-        </div>
-
-        <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
-          {JOURNAL_ARTICLES.map((article, idx) => (
-            <Link
-              key={article.id}
-              to="/journal"
-              prefetch="intent"
-              style={{
-                transitionDelay: reducedMotion ? '0ms' : `${idx * 160}ms`,
-              }}
-              className={`group flex flex-col overflow-hidden rounded-[24px] border border-[#9C7A3F]/25 bg-[#181511] text-left transition-all duration-[1000ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                journalVisible
-                  ? 'translate-y-0 opacity-100'
-                  : 'translate-y-8 opacity-0'
-              }`}
-            >
-              <div className="aspect-[4/3] overflow-hidden">
-                <img
-                  src={article.image}
-                  alt={article.title}
-                  loading="lazy"
-                  decoding="async"
-                  className="at-img-luxury h-full w-full object-cover"
-                />
-              </div>
-              <div className="flex flex-1 flex-col justify-between p-6">
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.25em] text-[#9C7A3F]">
-                    {article.category} · {article.date}
-                  </p>
-                  <h3 className="at-serif mt-2 text-2xl font-light text-[#EFE8DA] transition-colors group-hover:text-[#D4B478]">
-                    {article.title}
-                  </h3>
-                  <p className="mt-2 text-xs leading-relaxed text-[#EFE8DA]/70">
-                    {article.excerpt}
-                  </p>
-                </div>
-                <span className="mt-5 text-[10px] uppercase tracking-[0.22em] text-[#D4B478]">
-                  {article.readTime} →
-                </span>
-              </div>
-            </Link>
-          ))}
         </div>
       </section>
     </div>

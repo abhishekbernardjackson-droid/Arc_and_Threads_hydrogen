@@ -461,7 +461,7 @@ export default function Product() {
                 <p>
                   Detailed garment measurements for this piece will appear here
                   once added to the <code className="text-[#D4B478]">custom.size_chart</code>{' '}
-                  product metafield. For bespoke sizing assistance, visit our{' '}
+                  product metafield. For sizing assistance, visit our{' '}
                   <Link
                     to="/contact"
                     onClick={() => setSizeGuideOpen(false)}

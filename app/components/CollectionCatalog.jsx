@@ -17,6 +17,12 @@ const SORT_OPTIONS = [
   {key: 'price-desc', label: 'Price: High to Low'},
 ];
 
+const GENDER_OPTIONS = [
+  {key: 'all', label: 'All'},
+  {key: 'men', label: 'Men'},
+  {key: 'women', label: 'Women'},
+];
+
 /**
  * Shared Arch & Thread catalog view used by /collections/:handle and /collections/all.
  */
@@ -26,6 +32,7 @@ export default function CollectionCatalog({
   activeHandle = 'all',
   products = [],
   pageInfo,
+  genderFilter = null,
 }) {
   const rootData = useRouteLoaderData('root');
   const navCollections = rootData?.collections ?? [];
@@ -77,6 +84,29 @@ export default function CollectionCatalog({
     setSearchParams(next, {preventScrollReset: true});
   };
 
+  const handleGenderChange = (nextGender) => {
+    const next = new URLSearchParams(searchParams);
+    if (nextGender === 'all') {
+      next.delete('gender');
+    } else {
+      next.set('gender', nextGender);
+    }
+    next.delete('cursor');
+    next.delete('direction');
+    setSearchParams(next, {preventScrollReset: true});
+  };
+
+  const buildPageLink = (direction, cursor) => {
+    const next = new URLSearchParams();
+    next.set('direction', direction);
+    next.set('cursor', cursor);
+    if (currentSort !== 'featured') next.set('sort', currentSort);
+    if (genderFilter && genderFilter.active !== 'all') {
+      next.set('gender', genderFilter.active);
+    }
+    return `?${next.toString()}`;
+  };
+
   return (
     <section className="mx-auto max-w-7xl px-6 py-16">
       {/* Header */}
@@ -117,6 +147,34 @@ export default function CollectionCatalog({
           </select>
         </div>
       </div>
+
+      {/* Watches Gender Filter (All / Men / Women — Storefront API tag filter) */}
+      {genderFilter && (
+        <div
+          role="group"
+          aria-label="Filter watches by gender"
+          className="mt-8 flex flex-wrap items-center gap-2.5"
+        >
+          {GENDER_OPTIONS.map((opt) => {
+            const isSelected = genderFilter.active === opt.key;
+            return (
+              <button
+                key={opt.key}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => handleGenderChange(opt.key)}
+                className={`min-h-[44px] rounded-[14px] border px-5 py-2 text-xs uppercase tracking-[0.2em] transition ${
+                  isSelected
+                    ? 'border-[#D4B478] bg-[#D4B478] font-semibold text-[#14120F]'
+                    : 'border-[#9C7A3F]/40 bg-[#181511] text-[#EFE8DA]/80 hover:border-[#D4B478] hover:text-[#D4B478]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Filters: Collection, Size, Price */}
       <div className="mt-8 grid grid-cols-1 gap-6 rounded-[24px] border border-[#9C7A3F]/20 bg-[#181511] p-6 lg:grid-cols-3">
@@ -205,29 +263,46 @@ export default function CollectionCatalog({
 
       {/* Product Grid */}
       {products.length === 0 ? (
-        <div className="my-12 rounded-[24px] border border-[#9C7A3F]/25 bg-[#181511] px-8 py-20 text-center">
-          <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
-            {title} · 0 Products
-          </p>
-          <h2 className="at-serif mt-3 text-4xl font-light text-[#D4B478] sm:text-5xl">
-            Coming Soon
-          </h2>
-          <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[#EFE8DA]/65">
-            Our {title.toLowerCase()} collection is arriving soon. Browse our
-            available pieces while we finalize the drop.
-          </p>
-          <Link
-            to="/collections/all"
-            prefetch="intent"
-            className="mt-7 inline-block rounded-[14px] border border-[#D4B478] px-6 py-2.5 text-xs uppercase tracking-[0.22em] text-[#D4B478] transition hover:bg-[#D4B478] hover:text-[#14120F]"
-          >
-            View All Pieces
-          </Link>
-        </div>
+        genderFilter ? (
+          <div className="my-12 rounded-[24px] border border-[#9C7A3F]/25 bg-[#181511] px-8 py-20 text-center">
+            <p className="text-base text-[#EFE8DA]">No watches in this view</p>
+            {genderFilter.active !== 'all' && (
+              <button
+                type="button"
+                onClick={() => handleGenderChange('all')}
+                className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-[14px] border border-[#D4B478] px-6 py-2.5 text-xs uppercase tracking-[0.22em] text-[#D4B478] transition hover:bg-[#D4B478] hover:text-[#14120F]"
+              >
+                View All Watches
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="my-12 rounded-[24px] border border-[#9C7A3F]/25 bg-[#181511] px-8 py-20 text-center">
+            <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
+              {title} · 0 Products
+            </p>
+            <h2 className="at-serif mt-3 text-4xl font-light text-[#D4B478] sm:text-5xl">
+              Coming Soon
+            </h2>
+            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[#EFE8DA]/65">
+              Our {title.toLowerCase()} collection is arriving soon. Browse our
+              available pieces while we finalize the drop.
+            </p>
+            <Link
+              to="/collections/all"
+              prefetch="intent"
+              className="mt-7 inline-block rounded-[14px] border border-[#D4B478] px-6 py-2.5 text-xs uppercase tracking-[0.22em] text-[#D4B478] transition hover:bg-[#D4B478] hover:text-[#14120F]"
+            >
+              View All Pieces
+            </Link>
+          </div>
+        )
       ) : filtered.length === 0 ? (
         <div className="py-20 text-center">
           <p className="text-sm text-[#EFE8DA]/60">
-            No pieces match the selected filters.
+            {genderFilter
+              ? 'No watches in this view'
+              : 'No pieces match the selected filters.'}
           </p>
           <button
             type="button"
@@ -244,13 +319,6 @@ export default function CollectionCatalog({
         <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((product, idx) => {
             const price = product.priceRange?.minVariantPrice;
-            const compareAt = product.compareAtPriceRange?.minVariantPrice;
-            const priceNum = Number(price?.amount ?? 0);
-            const compareNum = Number(compareAt?.amount ?? 0);
-            const hasDiscount = compareNum > priceNum;
-            const discountPct = hasDiscount
-              ? Math.round(((compareNum - priceNum) / compareNum) * 100)
-              : 0;
 
             return (
               <Link
@@ -283,11 +351,6 @@ export default function CollectionCatalog({
                       <p className="text-[10px] uppercase tracking-[0.25em] text-[#9C7A3F]">
                         {product.productType || title}
                       </p>
-                      {hasDiscount && (
-                        <span className="text-[10px] uppercase tracking-[0.18em] text-[#D4B478]">
-                          -{discountPct}%
-                        </span>
-                      )}
                     </div>
                     <h2 className="at-serif mt-1.5 text-2xl font-light text-[#EFE8DA] transition-colors group-hover:text-[#D4B478]">
                       {product.title}
@@ -299,11 +362,6 @@ export default function CollectionCatalog({
                       {price && (
                         <span className="text-xl font-semibold text-[#D4B478]">
                           <Money data={price} />
-                        </span>
-                      )}
-                      {hasDiscount && (
-                        <span className="text-xs text-[#EFE8DA]/45 line-through">
-                          <Money data={compareAt} />
                         </span>
                       )}
                     </div>
@@ -325,7 +383,7 @@ export default function CollectionCatalog({
         <div className="mt-14 flex items-center justify-center gap-4">
           {pageInfo.hasPreviousPage && (
             <Link
-              to={`?direction=previous&cursor=${encodeURIComponent(pageInfo.startCursor)}${currentSort !== 'featured' ? `&sort=${currentSort}` : ''}`}
+              to={buildPageLink('previous', pageInfo.startCursor)}
               className="at-btn-fill rounded-[16px] border border-[#9C7A3F] px-6 py-3 text-xs uppercase tracking-[0.2em] text-[#EFE8DA]"
             >
               ← Previous
@@ -333,7 +391,7 @@ export default function CollectionCatalog({
           )}
           {pageInfo.hasNextPage && (
             <Link
-              to={`?direction=next&cursor=${encodeURIComponent(pageInfo.endCursor)}${currentSort !== 'featured' ? `&sort=${currentSort}` : ''}`}
+              to={buildPageLink('next', pageInfo.endCursor)}
               className="at-btn-fill rounded-[16px] border border-[#9C7A3F] px-6 py-3 text-xs uppercase tracking-[0.2em] text-[#EFE8DA]"
             >
               Next →

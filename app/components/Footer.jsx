@@ -1,12 +1,10 @@
 import {Suspense, useEffect, useRef, useState} from 'react';
 import {Await, Link} from 'react-router';
+import {STORE_CONFIG} from '~/config/storeConfig';
 
 const HOUSE_LINKS = [
-  {to: '/collections', label: 'Collections'},
-  {to: '/atelier', label: 'Atelier Story'},
-  {to: '/bespoke', label: 'Bespoke Service'},
-  {to: '/journal', label: 'Journal'},
-  {to: '/contact', label: 'Contact & Stores'},
+  {to: '/collections/all', label: 'Catalogue'},
+  {to: '/contact', label: 'Contact'},
   {to: '/cart', label: 'Bag & Checkout'},
 ];
 
@@ -132,12 +130,36 @@ export function Footer({
             </div>
           </div>
 
-          {/* Policies & Social */}
+          {/* Contact & Social */}
           <div className="md:col-span-3">
             <p className="text-[11px] uppercase tracking-[0.24em] text-[#D4B478]">
-              Connect &amp; Policies
+              Contact
             </p>
             <div className="mt-4 flex flex-col gap-3 text-xs text-[#EFE8DA]/75">
+              {STORE_CONFIG.contactEmail ? (
+                <a
+                  href={`mailto:${STORE_CONFIG.contactEmail}`}
+                  className="transition hover:text-[#D4B478]"
+                >
+                  {STORE_CONFIG.contactEmail}
+                </a>
+              ) : null}
+              {STORE_CONFIG.contactPhone ? (
+                <a
+                  href={`tel:${STORE_CONFIG.contactPhone.replace(/\s+/g, '')}`}
+                  className="transition hover:text-[#D4B478]"
+                >
+                  {STORE_CONFIG.contactPhone}
+                </a>
+              ) : null}
+              <a
+                href="https://instagram.com"
+                rel="noopener noreferrer"
+                target="_blank"
+                className="transition hover:text-[#D4B478]"
+              >
+                Instagram — @archandthread
+              </a>
               <Suspense fallback={null}>
                 <Await resolve={footerPromise}>
                   {(footer) =>
@@ -186,30 +208,12 @@ export function Footer({
                   }
                 </Await>
               </Suspense>
-              <a
-                href="https://instagram.com"
-                rel="noopener noreferrer"
-                target="_blank"
-                className="transition hover:text-[#D4B478]"
-              >
-                Instagram — @archandthread
-              </a>
-              <a
-                href="https://pinterest.com"
-                rel="noopener noreferrer"
-                target="_blank"
-                className="transition hover:text-[#D4B478]"
-              >
-                Pinterest — Atelier Archive
-              </a>
             </div>
           </div>
         </div>
 
         <div className="mt-14 flex flex-col items-center justify-between gap-4 border-t border-[#9C7A3F]/15 pt-8 text-[11px] text-[#EFE8DA]/50 sm:flex-row">
-          <span>
-            © 2026 ARCH &amp; THREAD · Gorakhpur-Basharatpur Arc &amp; Thread
-          </span>
+          <span>© 2026 ARCH &amp; THREAD</span>
           <span className="tracking-[0.22em] uppercase text-[#9C7A3F]">
             Crafted with precision
           </span>
