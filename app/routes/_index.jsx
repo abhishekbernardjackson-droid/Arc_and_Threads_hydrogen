@@ -6,6 +6,7 @@ import MagneticButton from '~/components/MagneticButton';
 import HeroSlides from '~/components/HeroSlides';
 import Carousel3DStage from '~/components/Carousel3DStage';
 import ProductCard from '~/components/ProductCard';
+import CustomerTestimonials from '~/components/CustomerTestimonials';
 import {HERO_SLIDES_QUERY, parseHeroSlides} from '~/lib/heroSlides';
 
 /**
@@ -401,6 +402,9 @@ export default function Homepage() {
           )}
         </div>
       </section>
+
+      {/* 5. Customer Testimonials */}
+      <CustomerTestimonials />
     </div>
   );
 }
