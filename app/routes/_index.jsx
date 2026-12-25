@@ -6,8 +6,11 @@ import MagneticButton from '~/components/MagneticButton';
 import HeroSlides from '~/components/HeroSlides';
 import Carousel3DStage from '~/components/Carousel3DStage';
 import ProductCard from '~/components/ProductCard';
+import NewArrivalsList from '~/components/NewArrivalsList';
+import BestsellersDeck from '~/components/BestsellersDeck';
 import CustomerTestimonials from '~/components/CustomerTestimonials';
 import {HERO_SLIDES_QUERY, parseHeroSlides} from '~/lib/heroSlides';
+import {gsapScaleSwitch} from '~/lib/gsapSwitch';
 
 /**
  * @type {Route.MetaFunction}
@@ -22,11 +25,19 @@ export const meta = () => {
 export async function loader({context}) {
   const {storefront} = context;
 
-  const [collectionsRes, newestRes, bestsellersRes, heroSlidesRes] =
+  const [collectionsRes, curatedRes, newestRes, bestsellersRes, heroSlidesRes] =
     await Promise.all([
       storefront.query(HOME_COLLECTIONS_QUERY, {
         cache: storefront.CacheShort(),
       }),
+      storefront
+        .query(HOME_CURATED_COLLECTIONS_QUERY, {
+          cache: storefront.CacheShort(),
+        })
+        .catch((error) => {
+          console.error('Curated collections query failed:', error);
+          return null;
+        }),
       storefront.query(HOME_PRODUCTS_QUERY, {
         cache: storefront.CacheShort(),
         variables: {sortKey: 'CREATED_AT', reverse: true, first: 20},
@@ -51,27 +62,98 @@ export async function loader({context}) {
 
   const collections = collectionsRes?.collections?.nodes ?? [];
   const allProducts = newestRes?.products?.nodes ?? [];
-  const bestsellers = bestsellersRes?.products?.nodes ?? allProducts;
+  const bestsellersFallback = bestsellersRes?.products?.nodes ?? allProducts;
+
+  const featuredCollection = curatedRes?.featured;
+  const newArrivalsCollection = curatedRes?.newArrivals;
+  const bestsellersCollection =
+    curatedRes?.bestsellers?.products?.nodes?.length > 0
+      ? curatedRes.bestsellers
+      : curatedRes?.bestSellersAlt;
+
+  const featuredProducts =
+    featuredCollection?.products?.nodes?.length > 0
+      ? featuredCollection.products.nodes
+      : allProducts.slice(0, 7);
+
+  const newArrivalsProducts =
+    newArrivalsCollection?.products?.nodes?.length > 0
+      ? newArrivalsCollection.products.nodes
+      : allProducts.slice(0, 8);
+
+  const bestsellersProducts =
+    bestsellersCollection?.products?.nodes?.length > 0
+      ? bestsellersCollection.products.nodes
+      : bestsellersFallback.slice(0, 8);
+
   const heroSlides = parseHeroSlides(heroSlidesRes?.metaobjects?.nodes);
 
   return {
     collections,
     allProducts,
-    bestsellers,
+    featuredProducts,
+    featuredHandle:
+      featuredCollection?.products?.nodes?.length > 0
+        ? featuredCollection.handle
+        : 'all',
+    newArrivalsProducts,
+    newArrivalsHandle:
+      newArrivalsCollection?.products?.nodes?.length > 0
+        ? newArrivalsCollection.handle
+        : 'all',
+    bestsellersProducts,
+    bestsellersHandle:
+      bestsellersCollection?.products?.nodes?.length > 0
+        ? bestsellersCollection.handle
+        : 'all',
     heroSlides,
   };
 }
 
 export default function Homepage() {
   /** @type {LoaderReturnData} */
-  const {collections, allProducts, bestsellers, heroSlides} = useLoaderData();
+  const {
+    collections,
+    allProducts,
+    featuredProducts,
+    featuredHandle,
+    newArrivalsProducts,
+    newArrivalsHandle,
+    bestsellersProducts,
+    bestsellersHandle,
+    heroSlides,
+  } = useLoaderData();
 
   const [reducedMotion, setReducedMotion] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [activeCategory, setActiveCategory] = useState('All');
+  const [displayedCategory, setDisplayedCategory] = useState('All');
   const [activeCraftIdx, setActiveCraftIdx] = useState(0);
 
+  const stageRef = useRef(null);
+  const stageHeadingRef = useRef(null);
+  const stageCarouselRef = useRef(null);
   const craftRef = useRef(null);
+  const craftContentRef = useRef(null);
+
+  const handleCategorySwitch = (cat) => {
+    if (cat === activeCategory) return;
+    setActiveCategory(cat);
+    gsapScaleSwitch(
+      [stageHeadingRef.current, stageCarouselRef.current],
+      () => setDisplayedCategory(cat),
+      reducedMotion,
+    );
+  };
+
+  const handleCraftSwitch = (idx) => {
+    if (idx === activeCraftIdx) return;
+    gsapScaleSwitch(
+      craftContentRef.current,
+      () => setActiveCraftIdx(idx),
+      reducedMotion,
+    );
+  };
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -80,6 +162,109 @@ export default function Homepage() {
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
+
+  // GSAP ScrollTrigger scrubbed sequential animation for every element in #stage-3d
+  useEffect(() => {
+    if (reducedMotion || typeof window === 'undefined') return;
+    const section = stageRef.current;
+    if (!section) return;
+
+    let ctx;
+    let cancelled = false;
+
+    (async () => {
+      const [{default: gsap}, {ScrollTrigger}] = await Promise.all([
+        import('gsap'),
+        import('gsap/ScrollTrigger'),
+      ]);
+      if (cancelled || !stageRef.current) return;
+
+      gsap.registerPlugin(ScrollTrigger);
+
+      ctx = gsap.context(() => {
+        const heading = section.querySelector('[data-stage-reveal="heading"]');
+        const tabs = section.querySelectorAll('[data-stage-reveal="tab"]');
+        const cards = section.querySelectorAll('[data-stage-reveal="card"]');
+        const meta = section.querySelector('[data-stage-reveal="meta"]');
+        const title = section.querySelector('[data-stage-reveal="title"]');
+        const price = section.querySelector('[data-stage-reveal="price"]');
+        const controls = section.querySelectorAll('[data-stage-reveal="control"]');
+
+        gsap.set([heading, ...tabs, meta, title, price, ...controls].filter(Boolean), {
+          y: 38,
+          opacity: 0,
+        });
+        gsap.set(cards, {opacity: 0});
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 40%',
+            end: 'bottom 10%',
+            toggleActions: 'play none none reverse',
+            invalidateOnRefresh: true,
+          },
+        });
+
+        // Asynchronous overlapping motion: text/controls glide upwards, images fade in
+        if (heading) {
+          tl.to(heading, {y: 0, opacity: 1, duration: 0.85, ease: 'power3.out'}, 0);
+        }
+        if (cards.length) {
+          tl.to(
+            cards,
+            {
+              opacity: 1,
+              duration: 1.0,
+              ease: 'power2.out',
+              stagger: {each: 0.14, from: 'center'},
+            },
+            0.05,
+          );
+        }
+        if (tabs.length) {
+          tl.to(
+            tabs,
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.75,
+              ease: 'power3.out',
+              stagger: {each: 0.09, from: 'random'},
+            },
+            0.1,
+          );
+        }
+        if (meta) {
+          tl.to(meta, {y: 0, opacity: 1, duration: 0.7, ease: 'power3.out'}, 0.16);
+        }
+        if (title) {
+          tl.to(title, {y: 0, opacity: 1, duration: 0.8, ease: 'power3.out'}, 0.25);
+        }
+        if (price) {
+          tl.to(price, {y: 0, opacity: 1, duration: 0.7, ease: 'power3.out'}, 0.34);
+        }
+        if (controls.length) {
+          tl.to(
+            controls,
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.75,
+              ease: 'power3.out',
+              stagger: {each: 0.11, from: 'edges'},
+            },
+            0.22,
+          );
+        }
+      }, stageRef);
+    })();
+
+    return () => {
+      cancelled = true;
+      ctx?.revert();
+    };
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion) {
@@ -117,15 +302,43 @@ export default function Homepage() {
   }, [reducedMotion]);
 
   const stageTabs = useMemo(
-    () => ['All', ...collections.map((c) => c.title)],
+    () => [
+      'All',
+      ...collections
+        .filter((c) => {
+          const text = `${c.title || ''} ${c.handle || ''}`.toLowerCase();
+          return (
+            !text.includes('bestseller') &&
+            !text.includes('best-seller') &&
+            !text.includes('featured') &&
+            !text.includes('new arrival') &&
+            !text.includes('new-arrival')
+          );
+        })
+        .map((c) => c.title),
+    ],
     [collections],
   );
 
+  const stagePunchline = useMemo(() => {
+    const cat = String(displayedCategory || '').toLowerCase();
+    if (cat.includes('sweatshirt')) {
+      return 'Unisex zipper sweatshirts for him/her';
+    }
+    if (cat.includes('watch')) {
+      return 'Classic watches for him/her';
+    }
+    if (cat.includes('shoe')) {
+      return 'Where classic meets comfort';
+    }
+    return 'Couture · Style · Stories';
+  }, [displayedCategory]);
+
   const stageProducts = useMemo(() => {
-    if (activeCategory === 'All') return allProducts;
-    const match = collections.find((c) => c.title === activeCategory);
+    if (displayedCategory === 'All') return allProducts;
+    const match = collections.find((c) => c.title === displayedCategory);
     return match?.products?.nodes ?? [];
-  }, [activeCategory, allProducts, collections]);
+  }, [displayedCategory, allProducts, collections]);
 
   const activeCraft = CRAFT_STEPS[activeCraftIdx];
   const collectionLabels =
@@ -158,18 +371,19 @@ export default function Homepage() {
         collectionLabels={collectionLabels}
       />
 
-      {/* 2. Interactive 3D Revolving Carousel Stage */}
+      {/* 2. Interactive 3D Revolving Carousel Stage (GSAP ScrollTrigger scrubbed sequence) */}
       <section
         id="stage-3d"
-        className="border-b border-[#9C7A3F]/25 bg-[#070709] py-20"
+        ref={stageRef}
+        className="border-b border-[#9C7A3F]/25 bg-[#070709] pt-28 pb-[15px] sm:pt-36"
       >
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-6 sm:flex-row">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.32em] text-[#D4B478]">
-              01 / 3D Spatial Stage
-            </p>
-            <h2 className="at-serif mt-2 text-4xl font-normal text-[#F2EFE9] sm:text-5xl">
-              Rotate the Archive
+          <div data-stage-reveal="heading">
+            <h2
+              ref={stageHeadingRef}
+              className="at-serif text-3xl font-normal text-[#D4B478] will-change-transform sm:text-5xl"
+            >
+              {stagePunchline}
             </h2>
           </div>
 
@@ -178,8 +392,9 @@ export default function Homepage() {
               <button
                 key={cat}
                 type="button"
-                onClick={() => setActiveCategory(cat)}
-                className={`px-4 py-2 text-[11px] uppercase tracking-[0.2em] transition ${
+                data-stage-reveal="tab"
+                onClick={() => handleCategorySwitch(cat)}
+                className={`px-4 py-2 text-[11px] uppercase tracking-[0.2em] transition-colors duration-300 ${
                   activeCategory === cat
                     ? 'bg-[#D4B478] font-medium text-[#070709]'
                     : 'border border-[#F2EFE9]/20 text-[#F2EFE9]/70 hover:border-[#F2EFE9]'
@@ -191,92 +406,102 @@ export default function Homepage() {
           </div>
         </div>
 
-        <Carousel3DStage
-          products={stageProducts}
-          activeCategory={activeCategory}
-          reducedMotion={reducedMotion}
-        />
+        <div ref={stageCarouselRef} className="will-change-transform">
+          <Carousel3DStage
+            products={stageProducts}
+            activeCategory={displayedCategory}
+            reducedMotion={reducedMotion}
+          />
+        </div>
       </section>
 
-      {/* 3. FEATURED COLLECTION (Horizontal Scrolling Strip) */}
-      <section className="border-y border-[#9C7A3F]/20 bg-[#070709] py-20">
-        <div className="mx-auto flex max-w-7xl items-end justify-between px-6 pb-6 sm:px-20">
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.3em] text-[#9C7A3F]">
-              02 / Featured Collection
-            </p>
-            <h2 className="at-serif mt-2 text-4xl font-light text-[#D4B478] sm:text-5xl">
-              The Curated Strip
-            </h2>
+      {/* 3. FEATURED COLLECTION (Couture Fanned Deck) */}
+      <section className="border-y border-[#9C7A3F]/20 bg-[#070709] py-28 sm:py-36">
+        <div className="mx-auto max-w-7xl px-6 sm:px-20">
+          <div className="flex items-end justify-between border-b border-[#9C7A3F]/20 pb-6">
+            <div>
+              <p className="text-[10px] uppercase tracking-[0.3em] text-[#9C7A3F]">
+                02 / Curated Selection
+              </p>
+              <h2 className="at-serif mt-2 text-4xl font-light text-[#D4B478] sm:text-5xl">
+                Featured Collection
+              </h2>
+            </div>
+            <Link
+              to={`/collections/${featuredHandle}`}
+              prefetch="intent"
+              className="hidden items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/80 transition hover:text-[#D4B478] sm:inline-flex"
+            >
+              View All ({featuredProducts.length}) <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
-          <Link
-            to="/collections/all"
-            prefetch="intent"
-            className="hidden items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/80 transition hover:text-[#D4B478] sm:inline-flex"
-          >
-            View All ({allProducts.length}) <ArrowRight className="h-4 w-4" />
-          </Link>
-        </div>
 
-        <div className="flex gap-8 overflow-x-auto px-6 py-10 sm:px-20">
-          {allProducts.slice(0, 7).map((item, idx) => (
-            <ProductCard
-              key={item.id}
-              product={item}
-              variant="strip"
-              loading={idx < 4 ? 'eager' : 'lazy'}
-            />
-          ))}
+          <BestsellersDeck
+            products={featuredProducts}
+            label="Featured"
+            reducedMotion={reducedMotion}
+          />
         </div>
       </section>
 
-      {/* 3B. NEW ARRIVALS, BESTSELLERS & SHOP ALL */}
+      {/* 3B. NEW ARRIVALS (Editorial List View) & BESTSELLERS (Horizontal Card Strip) */}
       <section
         id="new-arrivals"
-        className="border-b border-[#9C7A3F]/20 bg-[#070709] py-20"
+        className="border-b border-[#9C7A3F]/20 bg-[#070709] py-28 sm:py-36"
       >
-        <div className="mx-auto max-w-7xl space-y-16 px-6 sm:px-20">
-          {[
-            {
-              title: 'New Arrivals',
-              tag: 'Fresh Drops',
-              items: allProducts.slice(0, 8),
-            },
-            {
-              title: 'Bestsellers',
-              tag: 'Most Requested',
-              items: bestsellers.slice(0, 8),
-            },
-          ].map((group) => (
-            <div key={group.title}>
-              <div className="flex items-end justify-between border-b border-[#9C7A3F]/20 pb-4">
-                <div>
-                  <p className="text-[10px] uppercase tracking-[0.3em] text-[#9C7A3F]">
-                    {group.tag}
-                  </p>
-                  <h2 className="at-serif mt-1 text-3xl font-light text-[#D4B478] sm:text-4xl">
-                    {group.title}
-                  </h2>
-                </div>
-                <Link
-                  to="/collections/all"
-                  prefetch="intent"
-                  className="text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/75 hover:text-[#D4B478]"
-                >
-                  Shop All →
-                </Link>
+        <div className="mx-auto max-w-7xl space-y-32 px-6 sm:space-y-40 sm:px-20">
+          {/* New Arrivals — Editorial List View */}
+          <div>
+            <div className="flex items-end justify-between border-b border-[#9C7A3F]/20 pb-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-[#9C7A3F]">
+                  Fresh Drops
+                </p>
+                <h2 className="at-serif mt-1 text-3xl font-light text-[#D4B478] sm:text-4xl">
+                  New Arrivals
+                </h2>
               </div>
-              <div className="mt-8 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-                {group.items.map((item) => (
-                  <ProductCard
-                    key={`${group.title}-${item.id}`}
-                    product={item}
-                    variant="grid"
-                  />
-                ))}
-              </div>
+              <Link
+                to={`/collections/${newArrivalsHandle}`}
+                prefetch="intent"
+                className="text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/75 hover:text-[#D4B478]"
+              >
+                Shop All →
+              </Link>
             </div>
-          ))}
+            <NewArrivalsList products={newArrivalsProducts} />
+          </div>
+
+          {/* Bestsellers — Horizontal Card List */}
+          <div>
+            <div className="flex items-end justify-between border-b border-[#9C7A3F]/20 pb-4">
+              <div>
+                <p className="text-[10px] uppercase tracking-[0.3em] text-[#9C7A3F]">
+                  Most Requested
+                </p>
+                <h2 className="at-serif mt-1 text-3xl font-light text-[#D4B478] sm:text-4xl">
+                  Bestsellers
+                </h2>
+              </div>
+              <Link
+                to={`/collections/${bestsellersHandle}`}
+                prefetch="intent"
+                className="text-xs uppercase tracking-[0.22em] text-[#EFE8DA]/75 hover:text-[#D4B478]"
+              >
+                Shop All →
+              </Link>
+            </div>
+            <div className="mt-8 flex gap-6 overflow-x-auto pb-4 pt-2">
+              {bestsellersProducts.map((item, idx) => (
+                <ProductCard
+                  key={`bestseller-${item.id}`}
+                  product={item}
+                  variant="strip"
+                  loading={idx < 4 ? 'eager' : 'lazy'}
+                />
+              ))}
+            </div>
+          </div>
 
           <div className="text-center">
             <MagneticButton reducedMotion={reducedMotion} to="/collections/all">
@@ -317,7 +542,7 @@ export default function Homepage() {
                 <button
                   key={s.step}
                   type="button"
-                  onClick={() => setActiveCraftIdx(idx)}
+                  onClick={() => handleCraftSwitch(idx)}
                   className={`relative pb-2 text-xs uppercase tracking-[0.22em] transition-colors duration-700 ${
                     activeCraftIdx === idx
                       ? 'text-[#D4B478]'
@@ -358,7 +583,10 @@ export default function Homepage() {
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <div
+              ref={craftContentRef}
+              className="grid grid-cols-1 items-center gap-12 will-change-transform lg:grid-cols-12"
+            >
               <div className="lg:col-span-6">
                 <span className="text-xs uppercase tracking-[0.3em] text-[#9C7A3F]">
                   Step {activeCraft.step} — {activeCraft.subtitle}
@@ -375,7 +603,7 @@ export default function Homepage() {
                     <button
                       key={s.step}
                       type="button"
-                      onClick={() => setActiveCraftIdx(idx)}
+                      onClick={() => handleCraftSwitch(idx)}
                       className={`rounded-full border px-3 py-1 text-[11px] uppercase ${
                         activeCraftIdx === idx
                           ? 'border-[#D4B478] text-[#D4B478]'
@@ -389,14 +617,14 @@ export default function Homepage() {
               </div>
 
               <div className="lg:col-span-6">
-                <div className="overflow-hidden rounded-[28px] border border-[#9C7A3F]/30 bg-[#181511]">
+                <div className="mx-auto max-w-[440px] overflow-hidden rounded-[28px] border border-[#9C7A3F]/30 bg-[#181511]">
                   <img
                     key={activeCraft.image}
                     src={activeCraft.image}
                     alt={activeCraft.title}
-                    loading="lazy"
+                    loading="eager"
                     decoding="async"
-                    className="at-img-luxury aspect-[4/3] w-full object-cover"
+                    className="aspect-[4/5] w-full object-cover object-center"
                   />
                 </div>
               </div>
@@ -424,6 +652,15 @@ const HOME_PRODUCT_FRAGMENT = `#graphql
       altText
       width
       height
+    }
+    images(first: 10) {
+      nodes {
+        id
+        url
+        altText
+        width
+        height
+      }
     }
     priceRange {
       minVariantPrice {
@@ -468,6 +705,53 @@ const HOME_COLLECTIONS_QUERY = `#graphql
           nodes {
             ...HomeProduct
           }
+        }
+      }
+    }
+  }
+  ${HOME_PRODUCT_FRAGMENT}
+`;
+
+const HOME_CURATED_COLLECTIONS_QUERY = `#graphql
+  query HomeCuratedCollections($country: CountryCode, $language: LanguageCode)
+    @inContext(country: $country, language: $language) {
+    featured: collection(handle: "featured") {
+      id
+      handle
+      title
+      products(first: 12, sortKey: COLLECTION_DEFAULT) {
+        nodes {
+          ...HomeProduct
+        }
+      }
+    }
+    newArrivals: collection(handle: "new-arrivals") {
+      id
+      handle
+      title
+      products(first: 12, sortKey: COLLECTION_DEFAULT) {
+        nodes {
+          ...HomeProduct
+        }
+      }
+    }
+    bestsellers: collection(handle: "bestsellers") {
+      id
+      handle
+      title
+      products(first: 12, sortKey: COLLECTION_DEFAULT) {
+        nodes {
+          ...HomeProduct
+        }
+      }
+    }
+    bestSellersAlt: collection(handle: "best-sellers") {
+      id
+      handle
+      title
+      products(first: 12, sortKey: COLLECTION_DEFAULT) {
+        nodes {
+          ...HomeProduct
         }
       }
     }

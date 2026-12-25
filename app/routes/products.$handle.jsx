@@ -321,6 +321,8 @@ export default function Product() {
             images={product.images?.nodes}
             selectedVariantImage={selectedVariant?.image}
             productTitle={product.title}
+            productType={product.productType}
+            productHandle={product.handle}
           />
         </div>
 

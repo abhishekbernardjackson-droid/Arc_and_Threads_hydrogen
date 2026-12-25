@@ -1,6 +1,11 @@
-import {useMemo, useState} from 'react';
+import {useMemo, useRef, useState} from 'react';
 import {Link, useRouteLoaderData, useSearchParams} from 'react-router';
-import {Image, Money} from '@shopify/hydrogen';
+import {Money} from '@shopify/hydrogen';
+import {Plus} from 'lucide-react';
+import {AddToCartButton} from '~/components/AddToCartButton';
+import {useAside} from '~/components/Aside';
+import CardImageSlider from '~/components/CardImageSlider';
+import {gsapScaleSwitch} from '~/lib/gsapSwitch';
 
 const PRICE_RANGES = [
   {key: 'all', label: 'All Prices'},
@@ -36,12 +41,24 @@ export default function CollectionCatalog({
 }) {
   const rootData = useRouteLoaderData('root');
   const navCollections = rootData?.collections ?? [];
+  const {open} = useAside();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const currentSort = searchParams.get('sort') || 'featured';
 
   const [size, setSize] = useState('All');
   const [priceRange, setPriceRange] = useState('all');
+  const gridRef = useRef(null);
+
+  const handleSizeSwitch = (nextSize) => {
+    if (nextSize === size) return;
+    gsapScaleSwitch(gridRef.current, () => setSize(nextSize));
+  };
+
+  const handlePriceSwitch = (nextRange) => {
+    if (nextRange === priceRange) return;
+    gsapScaleSwitch(gridRef.current, () => setPriceRange(nextRange));
+  };
 
   const availableSizes = useMemo(() => {
     const set = new Set();
@@ -108,297 +125,312 @@ export default function CollectionCatalog({
   };
 
   return (
-    <section className="mx-auto max-w-7xl px-6 py-16">
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-4 border-b border-[#9C7A3F]/25 pb-8 sm:flex-row sm:items-end">
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
-            Archive Catalog
-          </p>
-          <h1 className="at-serif mt-2 text-5xl font-light text-[#D4B478] sm:text-6xl">
-            {title}
-          </h1>
-          {description && (
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#EFE8DA]/70">
-              {description}
-            </p>
-          )}
-        </div>
+    <div className="min-h-screen bg-[#070709]">
+      <section className="mx-auto max-w-7xl px-5 pb-16 pt-5 sm:px-8">
+        {/* Top Unified Collection Bar: Title + Categories + Size/Gender + Sorting */}
+        <div className="rounded-[18px] border border-[#9C7A3F]/20 bg-[#111114] p-4 sm:p-5">
+          {/* Row 1: Compact Title */}
+          <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#9C7A3F]/15 pb-3.5">
+            <div className="flex items-baseline gap-3">
+              <h1 className="at-serif text-2xl font-light text-[#D4B478] sm:text-3xl">
+                {title}
+              </h1>
+              <span className="text-[11px] uppercase tracking-[0.24em] text-[#9C7A3F]">
+                {filtered.length} {filtered.length === 1 ? 'Piece' : 'Pieces'}
+              </span>
+            </div>
+          </div>
 
-        {/* Sort selector */}
-        <div className="flex items-center gap-3">
-          <label
-            htmlFor="collection-sort"
-            className="text-[10px] uppercase tracking-[0.25em] text-[#9C7A3F]"
-          >
-            Sort
-          </label>
-          <select
-            id="collection-sort"
-            value={currentSort}
-            onChange={(e) => handleSortChange(e.target.value)}
-            className="rounded-[14px] border border-[#9C7A3F]/40 bg-[#181511] px-3.5 py-2 text-xs text-[#EFE8DA] focus:border-[#D4B478] focus:outline-none"
-          >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.key} value={opt.key}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+          {/* Row 2: Product Categories (no label), Size / Gender, Sorting */}
+          <div className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+            {/* Collection Switcher (larger pills, no "Collection" label) */}
+            <div className="lg:col-span-6">
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  to="/collections/all"
+                  prefetch="intent"
+                  onClick={() => setSize('All')}
+                  className={`rounded-[11px] border px-4 py-2 text-xs uppercase tracking-wider transition ${
+                    activeHandle === 'all'
+                      ? 'border-[#D4B478] bg-[#D4B478] font-medium text-[#070709]'
+                      : 'border-[#9C7A3F]/30 text-[#EFE8DA]/80 hover:border-[#D4B478]'
+                  }`}
+                >
+                  All
+                </Link>
+                {navCollections.map((col) => (
+                  <Link
+                    key={col.id}
+                    to={`/collections/${col.handle}`}
+                    prefetch="intent"
+                    onClick={() => setSize('All')}
+                    className={`rounded-[11px] border px-4 py-2 text-xs uppercase tracking-wider transition ${
+                      activeHandle === col.handle
+                        ? 'border-[#D4B478] bg-[#D4B478] font-medium text-[#070709]'
+                        : 'border-[#9C7A3F]/30 text-[#EFE8DA]/80 hover:border-[#D4B478]'
+                    }`}
+                  >
+                    {col.title}
+                  </Link>
+                ))}
+              </div>
+            </div>
 
-      {/* Watches Gender Filter (All / Men / Women — Storefront API tag filter) */}
-      {genderFilter && (
-        <div
-          role="group"
-          aria-label="Filter watches by gender"
-          className="mt-8 flex flex-wrap items-center gap-2.5"
-        >
-          {GENDER_OPTIONS.map((opt) => {
-            const isSelected = genderFilter.active === opt.key;
-            return (
-              <button
-                key={opt.key}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => handleGenderChange(opt.key)}
-                className={`min-h-[44px] rounded-[14px] border px-5 py-2 text-xs uppercase tracking-[0.2em] transition ${
-                  isSelected
-                    ? 'border-[#D4B478] bg-[#D4B478] font-semibold text-[#14120F]'
-                    : 'border-[#9C7A3F]/40 bg-[#181511] text-[#EFE8DA]/80 hover:border-[#D4B478] hover:text-[#D4B478]'
-                }`}
+            {/* Gender Filter (Watches) OR Size Filter (larger text) */}
+            <div className="lg:col-span-3">
+              {genderFilter ? (
+                <div role="group" aria-label="Filter watches by gender">
+                  <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#9C7A3F]">
+                    Gender
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {GENDER_OPTIONS.map((opt) => {
+                      const isSelected = genderFilter.active === opt.key;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => handleGenderChange(opt.key)}
+                          className={`rounded-[11px] border px-4 py-1.5 text-xs uppercase tracking-wider transition ${
+                            isSelected
+                              ? 'border-[#D4B478] bg-[#D4B478] font-medium text-[#070709]'
+                              : 'border-[#9C7A3F]/30 text-[#EFE8DA]/80 hover:border-[#D4B478]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#9C7A3F]">
+                    Size
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {availableSizes.map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => handleSizeSwitch(s)}
+                        className={`rounded-[11px] border px-3.5 py-1.5 text-xs uppercase transition ${
+                          size === s
+                            ? 'border-[#D4B478] bg-[#D4B478] font-medium text-[#070709]'
+                            : 'border-[#9C7A3F]/30 text-[#EFE8DA]/80 hover:border-[#D4B478]'
+                        }`}
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Sorting (replaced Price) */}
+            <div className="lg:col-span-3">
+              <label
+                htmlFor="collection-sort"
+                className="block text-xs font-medium uppercase tracking-[0.22em] text-[#9C7A3F]"
               >
-                {opt.label}
-              </button>
-            );
-          })}
+                Sort
+              </label>
+              <select
+                id="collection-sort"
+                value={currentSort}
+                onChange={(e) => handleSortChange(e.target.value)}
+                className="mt-2.5 w-full rounded-[11px] border border-[#9C7A3F]/35 bg-[#070709] px-3.5 py-2 text-xs text-[#EFE8DA] focus:border-[#D4B478] focus:outline-none"
+              >
+                {SORT_OPTIONS.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
         </div>
-      )}
 
-      {/* Filters: Collection, Size, Price */}
-      <div className="mt-8 grid grid-cols-1 gap-6 rounded-[24px] border border-[#9C7A3F]/20 bg-[#181511] p-6 lg:grid-cols-3">
-        {/* Collection Switcher (live Shopify collections) */}
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.25em] text-[#9C7A3F]">
-            Collection
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link
-              to="/collections/all"
-              prefetch="intent"
-              onClick={() => setSize('All')}
-              className={`rounded-[14px] border px-3.5 py-1.5 text-[11px] uppercase tracking-wider transition ${
-                activeHandle === 'all'
-                  ? 'border-[#D4B478] bg-[#D4B478] font-medium text-[#14120F]'
-                  : 'border-[#9C7A3F]/30 text-[#EFE8DA]/75 hover:border-[#D4B478]'
-              }`}
-            >
-              All
-            </Link>
-            {navCollections.map((col) => (
+        {/* Product Grid (4 cards per row on desktop, compact corners & spacing) */}
+        <div ref={gridRef} className="will-change-transform">
+        {products.length === 0 ? (
+          genderFilter ? (
+            <div className="my-10 rounded-[18px] border border-[#9C7A3F]/25 bg-[#111114] px-8 py-16 text-center">
+              <p className="text-base text-[#EFE8DA]">No watches in this view</p>
+              {genderFilter.active !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => handleGenderChange('all')}
+                  className="mt-5 inline-flex min-h-[40px] items-center justify-center rounded-[12px] border border-[#D4B478] px-5 py-2 text-xs uppercase tracking-[0.22em] text-[#D4B478] transition hover:bg-[#D4B478] hover:text-[#070709]"
+                >
+                  View All Watches
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="my-10 rounded-[18px] border border-[#9C7A3F]/25 bg-[#111114] px-8 py-16 text-center">
+              <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
+                {title} · 0 Products
+              </p>
+              <h2 className="at-serif mt-3 text-4xl font-light text-[#D4B478] sm:text-5xl">
+                Coming Soon
+              </h2>
+              <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[#EFE8DA]/65">
+                Our {title.toLowerCase()} collection is arriving soon. Browse our
+                available pieces while we finalize the drop.
+              </p>
               <Link
-                key={col.id}
-                to={`/collections/${col.handle}`}
+                to="/collections/all"
                 prefetch="intent"
-                onClick={() => setSize('All')}
-                className={`rounded-[14px] border px-3.5 py-1.5 text-[11px] uppercase tracking-wider transition ${
-                  activeHandle === col.handle
-                    ? 'border-[#D4B478] bg-[#D4B478] font-medium text-[#14120F]'
-                    : 'border-[#9C7A3F]/30 text-[#EFE8DA]/75 hover:border-[#D4B478]'
-                }`}
+                className="mt-7 inline-block rounded-[12px] border border-[#D4B478] px-6 py-2.5 text-xs uppercase tracking-[0.22em] text-[#D4B478] transition hover:bg-[#D4B478] hover:text-[#070709]"
               >
-                {col.title}
+                View All Pieces
               </Link>
-            ))}
-          </div>
-        </div>
-
-        {/* Size Filter */}
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.25em] text-[#9C7A3F]">
-            Size
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {availableSizes.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSize(s)}
-                className={`rounded-[14px] border px-3 py-1.5 text-[11px] uppercase transition ${
-                  size === s
-                    ? 'border-[#D4B478] bg-[#D4B478] font-medium text-[#14120F]'
-                    : 'border-[#9C7A3F]/30 text-[#EFE8DA]/75 hover:border-[#D4B478]'
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Price Filter */}
-        <div>
-          <p className="text-[10px] uppercase tracking-[0.25em] text-[#9C7A3F]">
-            Price
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {PRICE_RANGES.map((r) => (
-              <button
-                key={r.key}
-                type="button"
-                onClick={() => setPriceRange(r.key)}
-                className={`rounded-[14px] border px-3 py-1.5 text-[11px] uppercase transition ${
-                  priceRange === r.key
-                    ? 'border-[#D4B478] bg-[#D4B478] font-medium text-[#14120F]'
-                    : 'border-[#9C7A3F]/30 text-[#EFE8DA]/75 hover:border-[#D4B478]'
-                }`}
-              >
-                {r.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Product Grid */}
-      {products.length === 0 ? (
-        genderFilter ? (
-          <div className="my-12 rounded-[24px] border border-[#9C7A3F]/25 bg-[#181511] px-8 py-20 text-center">
-            <p className="text-base text-[#EFE8DA]">No watches in this view</p>
-            {genderFilter.active !== 'all' && (
-              <button
-                type="button"
-                onClick={() => handleGenderChange('all')}
-                className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-[14px] border border-[#D4B478] px-6 py-2.5 text-xs uppercase tracking-[0.22em] text-[#D4B478] transition hover:bg-[#D4B478] hover:text-[#14120F]"
-              >
-                View All Watches
-              </button>
-            )}
+            </div>
+          )
+        ) : filtered.length === 0 ? (
+          <div className="py-16 text-center">
+            <p className="text-sm text-[#EFE8DA]/60">
+              {genderFilter
+                ? 'No watches in this view'
+                : 'No pieces match the selected filters.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSize('All');
+                setPriceRange('all');
+              }}
+              className="mt-5 rounded-[12px] border border-[#D4B478] px-5 py-2 text-xs uppercase tracking-[0.2em] text-[#D4B478] transition hover:bg-[#D4B478] hover:text-[#070709]"
+            >
+              Reset Filters
+            </button>
           </div>
         ) : (
-          <div className="my-12 rounded-[24px] border border-[#9C7A3F]/25 bg-[#181511] px-8 py-20 text-center">
-            <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
-              {title} · 0 Products
-            </p>
-            <h2 className="at-serif mt-3 text-4xl font-light text-[#D4B478] sm:text-5xl">
-              Coming Soon
-            </h2>
-            <p className="mx-auto mt-4 max-w-md text-sm leading-relaxed text-[#EFE8DA]/65">
-              Our {title.toLowerCase()} collection is arriving soon. Browse our
-              available pieces while we finalize the drop.
-            </p>
-            <Link
-              to="/collections/all"
-              prefetch="intent"
-              className="mt-7 inline-block rounded-[14px] border border-[#D4B478] px-6 py-2.5 text-xs uppercase tracking-[0.22em] text-[#D4B478] transition hover:bg-[#D4B478] hover:text-[#14120F]"
-            >
-              View All Pieces
-            </Link>
-          </div>
-        )
-      ) : filtered.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="text-sm text-[#EFE8DA]/60">
-            {genderFilter
-              ? 'No watches in this view'
-              : 'No pieces match the selected filters.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              setSize('All');
-              setPriceRange('all');
-            }}
-            className="mt-5 rounded-[14px] border border-[#D4B478] px-5 py-2 text-xs uppercase tracking-[0.2em] text-[#D4B478] transition hover:bg-[#D4B478] hover:text-[#14120F]"
-          >
-            Reset Filters
-          </button>
-        </div>
-      ) : (
-        <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((product, idx) => {
-            const price = product.priceRange?.minVariantPrice;
+          <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {filtered.map((product, idx) => {
+              const activeVariant = product.selectedOrFirstAvailableVariant;
+              const price = product.priceRange?.minVariantPrice;
+              const compareAtPrice =
+                product.compareAtPriceRange?.minVariantPrice;
+              const hasDiscount = Boolean(
+                compareAtPrice &&
+                  price &&
+                  Number(compareAtPrice.amount) > Number(price.amount),
+              );
+              const canAddToCart = Boolean(
+                activeVariant?.id &&
+                  activeVariant?.availableForSale &&
+                  product.availableForSale !== false,
+              );
 
-            return (
-              <Link
-                key={product.id}
-                to={`/products/${product.handle}`}
-                prefetch="intent"
-                data-cursor="grow"
-                className="group flex flex-col overflow-hidden rounded-[24px] border border-[#9C7A3F]/20 bg-[#181511] text-left transition duration-700 hover:border-[#D4B478]/60"
-              >
-                <div className="aspect-[4/5] w-full overflow-hidden bg-[#1D1914]">
-                  {product.featuredImage ? (
-                    <Image
-                      data={product.featuredImage}
-                      alt={product.featuredImage.altText || product.title}
-                      aspectRatio="4/5"
-                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                      loading={idx < 6 ? 'eager' : 'lazy'}
-                      className="at-img-luxury h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-xs uppercase tracking-widest text-[#9C7A3F]">
-                      Arch &amp; Thread
-                    </div>
-                  )}
-                </div>
+              return (
+                <div
+                  key={product.id}
+                  data-cursor="grow"
+                  data-gsap-card="true"
+                  className="group flex flex-col overflow-hidden rounded-[18px] border border-[#9C7A3F]/20 bg-[#121216] text-left transition-colors duration-300 hover:border-[#D4B478]/60"
+                >
+                  <CardImageSlider
+                    product={product}
+                    sizes="(min-width: 1024px) 23vw, (min-width: 640px) 46vw, 95vw"
+                    loading={idx < 8 ? 'eager' : 'lazy'}
+                    className="aspect-[4/5] w-full bg-[#18181D]"
+                  />
 
-                <div className="flex flex-1 flex-col justify-between p-6">
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-[10px] uppercase tracking-[0.25em] text-[#9C7A3F]">
+                  <div className="flex flex-1 flex-col justify-between p-4">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-[0.22em] text-[#9C7A3F]">
                         {product.productType || title}
                       </p>
+                      <Link
+                        to={`/products/${product.handle}`}
+                        prefetch="intent"
+                        className="block"
+                      >
+                        <h2 className="at-serif mt-1 truncate text-xl font-light text-[#EFE8DA] transition-colors group-hover:text-[#D4B478]">
+                          {product.title}
+                        </h2>
+                      </Link>
                     </div>
-                    <h2 className="at-serif mt-1.5 text-2xl font-light text-[#EFE8DA] transition-colors group-hover:text-[#D4B478]">
-                      {product.title}
-                    </h2>
-                  </div>
 
-                  <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-[#9C7A3F]/15 pt-4">
-                    <div className="flex items-baseline gap-3">
-                      {price && (
-                        <span className="text-xl font-semibold text-[#D4B478]">
-                          <Money data={price} />
-                        </span>
-                      )}
+                    <div className="relative mt-3 min-h-[36px] border-t border-[#9C7A3F]/15 pt-3">
+                      <div className="flex items-baseline justify-between gap-2 transition-all duration-300 ease-out group-hover:-translate-y-1 group-hover:opacity-0 group-focus-within:-translate-y-1 group-focus-within:opacity-0">
+                        <div className="flex items-baseline gap-2">
+                          {price && (
+                            <span className="text-lg font-semibold tabular-nums text-[#D4B478]">
+                              <Money data={price} />
+                            </span>
+                          )}
+                          {hasDiscount && (
+                            <s className="text-xs font-normal tabular-nums text-[#EFE8DA]/50">
+                              <Money data={compareAtPrice} />
+                            </s>
+                          )}
+                        </div>
+                        {product.availableForSale === false && (
+                          <span className="text-[10px] uppercase tracking-[0.14em] text-[#EFE8DA]/60">
+                            Sold out
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 top-3 flex items-center opacity-0 translate-y-1 transition-all duration-300 ease-out group-hover:pointer-events-auto group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:translate-y-0 group-focus-within:opacity-100">
+                        {canAddToCart ? (
+                          <div className="w-full">
+                            <AddToCartButton
+                              lines={[{merchandiseId: activeVariant.id, quantity: 1}]}
+                              onClick={() => open('cart')}
+                              className="w-full"
+                            >
+                              <span className="flex w-full items-center justify-center gap-1.5 rounded-[10px] bg-[#D4B478] px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#070709] transition hover:bg-[#F2EFE9]">
+                                <Plus className="h-3 w-3" /> Add to Cart
+                              </span>
+                            </AddToCartButton>
+                          </div>
+                        ) : (
+                          <Link
+                            to={`/products/${product.handle}`}
+                            prefetch="intent"
+                            className="flex w-full items-center justify-center rounded-[10px] border border-[#9C7A3F]/60 px-3.5 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-[#EFE8DA] transition hover:border-[#D4B478] hover:text-[#D4B478]"
+                          >
+                            View Piece
+                          </Link>
+                        )}
+                      </div>
                     </div>
-                    {product.availableForSale === false && (
-                      <span className="text-[10px] uppercase tracking-[0.16em] text-[#EFE8DA]/60">
-                        Sold out
-                      </span>
-                    )}
                   </div>
                 </div>
-              </Link>
-            );
-          })}
+              );
+            })}
+          </div>
+        )}
         </div>
-      )}
 
-      {/* Cursor Pagination */}
-      {(pageInfo?.hasPreviousPage || pageInfo?.hasNextPage) && (
-        <div className="mt-14 flex items-center justify-center gap-4">
-          {pageInfo.hasPreviousPage && (
-            <Link
-              to={buildPageLink('previous', pageInfo.startCursor)}
-              className="at-btn-fill rounded-[16px] border border-[#9C7A3F] px-6 py-3 text-xs uppercase tracking-[0.2em] text-[#EFE8DA]"
-            >
-              ← Previous
-            </Link>
-          )}
-          {pageInfo.hasNextPage && (
-            <Link
-              to={buildPageLink('next', pageInfo.endCursor)}
-              className="at-btn-fill rounded-[16px] border border-[#9C7A3F] px-6 py-3 text-xs uppercase tracking-[0.2em] text-[#EFE8DA]"
-            >
-              Next →
-            </Link>
-          )}
-        </div>
-      )}
-    </section>
+        {/* Cursor Pagination */}
+        {(pageInfo?.hasPreviousPage || pageInfo?.hasNextPage) && (
+          <div className="mt-12 flex items-center justify-center gap-4">
+            {pageInfo.hasPreviousPage && (
+              <Link
+                to={buildPageLink('previous', pageInfo.startCursor)}
+                className="at-btn-fill rounded-[14px] border border-[#9C7A3F] px-6 py-2.5 text-xs uppercase tracking-[0.2em] text-[#EFE8DA]"
+              >
+                ← Previous
+              </Link>
+            )}
+            {pageInfo.hasNextPage && (
+              <Link
+                to={buildPageLink('next', pageInfo.endCursor)}
+                className="at-btn-fill rounded-[14px] border border-[#9C7A3F] px-6 py-2.5 text-xs uppercase tracking-[0.2em] text-[#EFE8DA]"
+              >
+                Next →
+              </Link>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }

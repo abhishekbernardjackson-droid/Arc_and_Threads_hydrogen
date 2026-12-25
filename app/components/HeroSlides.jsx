@@ -228,17 +228,8 @@ export default function HeroSlides({
         )}
       </div>
 
-      {/* Minimalist Quiet Anchor Bar (matches existing VideoCurtain) */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between border-b border-[#F2EFE9]/10 px-4 py-4 text-[10px] uppercase tracking-[0.2em] text-[#F2EFE9]/60 sm:px-6 sm:py-5 sm:text-[11px] sm:tracking-[0.26em]">
-        <span>{collectionLabels.join(' · ')}</span>
-        <Link
-          to="/collections/all"
-          prefetch="intent"
-          className="text-[#F2EFE9] underline underline-offset-8 transition hover:text-[#D4B478]"
-        >
-          Shop Collection
-        </Link>
-      </div>
+      {/* Logo-colored gold divider line */}
+      <div aria-hidden="true" className="h-[1.5px] w-full bg-[#D4B478]" />
     </section>
   );
 }
@@ -330,7 +321,7 @@ export function HeroSlideItem({
           preload="metadata"
           disablePictureInPicture
           aria-label={altText}
-          className={`h-full w-full object-cover ${
+          className={`h-full w-full bg-[#070709] object-contain ${
             hasMobileImage ? 'hidden md:block' : 'block'
           }`}
         >

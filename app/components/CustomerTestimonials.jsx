@@ -123,10 +123,12 @@ function RatingStars({rating}) {
 }
 
 export default function CustomerTestimonials() {
+  const marqueeItems = [...TESTIMONIALS, ...TESTIMONIALS];
+
   return (
     <section
       aria-label="Customer feedback"
-      className="border-t border-[#9C7A3F]/20 bg-[#181511] py-20"
+      className="overflow-hidden border-t border-[#9C7A3F]/20 bg-[#181511] py-20"
     >
       <div className="mx-auto max-w-7xl px-6">
         <div className="flex flex-col justify-between gap-3 border-b border-[#9C7A3F]/25 pb-6 sm:flex-row sm:items-end">
@@ -142,32 +144,51 @@ export default function CustomerTestimonials() {
             Real feedback on fit, weight, and finish
           </p>
         </div>
+      </div>
 
-        <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {TESTIMONIALS.map((item) => (
+      {/* Tall infinite right-to-left auto-scrolling marquee */}
+      <div
+        data-motion-skip="true"
+        className="relative mt-12 overflow-hidden"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-gradient-to-r from-[#181511] to-transparent sm:w-24"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-gradient-to-l from-[#181511] to-transparent sm:w-24"
+        />
+
+        <div className="at-marquee-track gap-6 px-3">
+          {marqueeItems.map((item, idx) => (
             <article
-              key={item.id}
-              className="flex flex-col justify-between rounded-[20px] border border-[#9C7A3F]/25 bg-[#14120F] p-5 transition hover:border-[#D4B478]/50"
+              key={`${item.id}-${idx}`}
+              aria-hidden={idx >= TESTIMONIALS.length}
+              className="flex min-h-[360px] w-[280px] flex-shrink-0 flex-col justify-between rounded-[24px] border border-[#9C7A3F]/25 bg-[#14120F] p-7 transition-colors duration-300 hover:border-[#D4B478]/60 sm:min-h-[390px] sm:w-[320px]"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <RatingStars rating={item.rating} />
+                  <span className="text-[10px] uppercase tracking-[0.22em] text-[#9C7A3F]/80">
+                    Verified
+                  </span>
                 </div>
 
-                <p className="mt-4 text-[13px] leading-relaxed text-[#EFE8DA]/80">
+                <p className="at-serif mt-7 text-xl font-light leading-relaxed text-[#EFE8DA]/90 sm:text-2xl">
                   &ldquo;{item.quote}&rdquo;
                 </p>
               </div>
 
-              <div className="mt-5 border-t border-[#9C7A3F]/15 pt-4">
-                <p className="text-xs font-medium text-[#EFE8DA]">
+              <div className="mt-8 border-t border-[#9C7A3F]/20 pt-5">
+                <p className="text-sm font-medium text-[#EFE8DA]">
                   {item.name}
                   <span className="font-normal text-[#EFE8DA]/50">
                     {' '}
                     · {item.city}
                   </span>
                 </p>
-                <p className="mt-0.5 text-[10px] uppercase tracking-[0.18em] text-[#9C7A3F]">
+                <p className="mt-1 text-[10px] uppercase tracking-[0.2em] text-[#9C7A3F]">
                   {item.product}
                 </p>
               </div>

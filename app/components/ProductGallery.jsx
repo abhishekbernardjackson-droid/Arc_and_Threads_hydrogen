@@ -1,19 +1,31 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {Image} from '@shopify/hydrogen';
 import {ChevronLeft, ChevronRight, Play} from 'lucide-react';
+import {getProductImageObjectClass} from '~/lib/imagePosition';
+import {getOptimizedImageUrl} from '~/lib/shopifyImage';
 
 /**
- * Mobile-first swipeable product media gallery with pagination dots on mobile,
- * thumbnails on desktop, video slide support, and variant-image prioritization.
+ * Fast, zero-blank product gallery with stacked WebP crossfade, touch swipe,
+ * keyboard/arrow navigation, desktop thumbnails, video support, and automatic
+ * fallback to raw Shopify URLs on error.
  */
 export default function ProductGallery({
   media = [],
   images = [],
   selectedVariantImage = null,
   productTitle = '',
+  productType = '',
+  productHandle = '',
 }) {
-  const trackRef = useRef(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [loadedMap, setLoadedMap] = useState({});
+  const [fallbackMap, setFallbackMap] = useState({});
+  const touchStartX = useRef(null);
+
+  const objectPosClass = getProductImageObjectClass({
+    title: productTitle,
+    handle: productHandle,
+    productType,
+  });
 
   // Build deduplicated media slides with the selected variant's image always first
   const slides = useMemo(() => {
@@ -32,7 +44,10 @@ export default function ProductGallery({
     };
 
     if (selectedVariantImage?.url) {
-      pushImage(selectedVariantImage, selectedVariantImage.altText || productTitle);
+      pushImage(
+        selectedVariantImage,
+        selectedVariantImage.altText || productTitle,
+      );
     }
 
     for (const item of media || []) {
@@ -66,8 +81,10 @@ export default function ProductGallery({
       }
     }
 
-    // Fallback to product.images if media was empty
-    if (rawSlides.length === 0 || (rawSlides.length === 1 && selectedVariantImage)) {
+    if (
+      rawSlides.length === 0 ||
+      (rawSlides.length === 1 && selectedVariantImage)
+    ) {
       for (const img of images || []) {
         pushImage(img, img.altText || productTitle);
       }
@@ -76,41 +93,30 @@ export default function ProductGallery({
     return rawSlides;
   }, [media, images, selectedVariantImage, productTitle]);
 
-  // Jump back to slide 0 whenever the selected variant image changes
+  // Reset to slide 0 when switching product or variant image
   useEffect(() => {
     setActiveIndex(0);
-    if (trackRef.current) {
-      const reduced =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      trackRef.current.scrollTo({
-        left: 0,
-        behavior: reduced ? 'auto' : 'smooth',
-      });
-    }
-  }, [selectedVariantImage?.id, selectedVariantImage?.url]);
+  }, [productHandle, selectedVariantImage?.id, selectedVariantImage?.url]);
 
-  const scrollToSlide = (idx) => {
-    const clamped = Math.max(0, Math.min(slides.length - 1, idx));
-    setActiveIndex(clamped);
-    if (!trackRef.current) return;
-    const width = trackRef.current.clientWidth;
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    trackRef.current.scrollTo({
-      left: clamped * width,
-      behavior: reduced ? 'auto' : 'smooth',
-    });
+  const safeIndex = activeIndex >= slides.length ? 0 : activeIndex;
+
+  const goToSlide = (idx) => {
+    if (!slides.length) return;
+    const wrapped = ((idx % slides.length) + slides.length) % slides.length;
+    setActiveIndex(wrapped);
   };
 
-  const handleScroll = () => {
-    if (!trackRef.current) return;
-    const width = trackRef.current.clientWidth;
-    if (!width) return;
-    const nextIdx = Math.round(trackRef.current.scrollLeft / width);
-    if (nextIdx !== activeIndex && nextIdx >= 0 && nextIdx < slides.length) {
-      setActiveIndex(nextIdx);
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches?.[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current == null || slides.length <= 1) return;
+    const endX = e.changedTouches?.[0]?.clientX ?? touchStartX.current;
+    const delta = endX - touchStartX.current;
+    touchStartX.current = null;
+    if (Math.abs(delta) > 40) {
+      goToSlide(delta < 0 ? safeIndex + 1 : safeIndex - 1);
     }
   };
 
@@ -122,34 +128,80 @@ export default function ProductGallery({
     );
   }
 
+  const activeSlide = slides[safeIndex];
+  const isActiveImageLoaded =
+    activeSlide?.kind !== 'image' || Boolean(loadedMap[activeSlide.id]);
+
   return (
-    <div className="lg:sticky lg:top-24">
-      <div className="relative overflow-hidden rounded-[24px] border border-[#9C7A3F]/30 bg-[#181511] sm:rounded-[28px]">
-        {/* Swipeable Scroll-Snap Track */}
-        <div
-          ref={trackRef}
-          onScroll={handleScroll}
-          role="region"
-          aria-roledescription="carousel"
-          aria-label={`${productTitle} gallery`}
-          className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {slides.map((slide, idx) => (
-            <div
-              key={slide.id}
-              className="w-full flex-shrink-0 snap-center"
-              aria-hidden={activeIndex !== idx}
-            >
-              {slide.kind === 'image' ? (
-                <Image
-                  data={slide.image}
-                  alt={slide.alt || `${productTitle} view ${idx + 1}`}
-                  aspectRatio="4/5"
-                  sizes="(min-width: 1024px) 52vw, 100vw"
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  className="aspect-[4/5] w-full object-cover"
-                />
-              ) : slide.kind === 'video' ? (
+    <div data-motion-skip="true" className="lg:sticky lg:top-20">
+      <div
+        role="region"
+        aria-roledescription="carousel"
+        aria-label={`${productTitle} gallery`}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        className="relative mx-auto aspect-[4/5] w-full overflow-hidden rounded-[22px] border border-[#9C7A3F]/30 bg-[#14120F] sm:rounded-[24px] lg:h-[calc(100vh-205px)] lg:max-h-[600px] lg:w-auto"
+      >
+        {/* Subtle shimmer behind active image while decoding */}
+        {!isActiveImageLoaded && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 animate-pulse bg-[#1B1B21]"
+          />
+        )}
+
+        {/* Stacked crossfade slides — all decoded eagerly in DOM */}
+        {slides.map((slide, idx) => {
+          const isActive = idx === safeIndex;
+
+          if (slide.kind === 'image') {
+            const src = fallbackMap[slide.id]
+              ? slide.image.url
+              : getOptimizedImageUrl(slide.image.url, 900);
+
+            return (
+              <img
+                key={slide.id}
+                src={src}
+                alt={slide.alt || `${productTitle} view ${idx + 1}`}
+                width={900}
+                height={1125}
+                loading="eager"
+                fetchPriority={idx === 0 ? 'high' : 'low'}
+                decoding="async"
+                onLoad={() =>
+                  setLoadedMap((prev) =>
+                    prev[slide.id] ? prev : {...prev, [slide.id]: true},
+                  )
+                }
+                onError={() => {
+                  if (!fallbackMap[slide.id] && slide.image?.url) {
+                    setFallbackMap((prev) => ({...prev, [slide.id]: true}));
+                  } else {
+                    setLoadedMap((prev) => ({...prev, [slide.id]: true}));
+                  }
+                }}
+                aria-hidden={!isActive}
+                className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ease-out ${objectPosClass} ${
+                  isActive
+                    ? 'z-[2] opacity-100'
+                    : 'pointer-events-none z-[1] opacity-0'
+                }`}
+              />
+            );
+          }
+
+          if (slide.kind === 'video') {
+            return (
+              <div
+                key={slide.id}
+                aria-hidden={!isActive}
+                className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${
+                  isActive
+                    ? 'z-[2] opacity-100'
+                    : 'pointer-events-none z-[1] opacity-0'
+                }`}
+              >
                 <video
                   controls
                   playsInline
@@ -158,7 +210,7 @@ export default function ProductGallery({
                   preload={idx === 0 ? 'metadata' : 'none'}
                   poster={slide.previewImage?.url}
                   aria-label={slide.alt}
-                  className="aspect-[4/5] w-full bg-[#0E0D0B] object-cover"
+                  className="h-full w-full bg-[#0E0D0B] object-cover"
                 >
                   {slide.sources.map((src) => (
                     <source
@@ -168,44 +220,48 @@ export default function ProductGallery({
                     />
                   ))}
                 </video>
-              ) : (
-                <iframe
-                  src={slide.embeddedUrl}
-                  title={slide.alt}
-                  allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
-                  loading="lazy"
-                  className="aspect-[4/5] w-full border-0 bg-[#0E0D0B]"
-                />
-              )}
-            </div>
-          ))}
-        </div>
+              </div>
+            );
+          }
 
-        {/* Desktop prev/next arrow buttons when multiple slides exist */}
+          return (
+            <div
+              key={slide.id}
+              aria-hidden={!isActive}
+              className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${
+                isActive
+                  ? 'z-[2] opacity-100'
+                  : 'pointer-events-none z-[1] opacity-0'
+              }`}
+            >
+              <iframe
+                src={slide.embeddedUrl}
+                title={slide.alt}
+                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                loading="lazy"
+                className="h-full w-full border-0 bg-[#0E0D0B]"
+              />
+            </div>
+          );
+        })}
+
+        {/* Prev / Next arrow buttons */}
         {slides.length > 1 && (
           <>
             <button
               type="button"
-              onClick={() =>
-                scrollToSlide(
-                  activeIndex === 0 ? slides.length - 1 : activeIndex - 1,
-                )
-              }
+              onClick={() => goToSlide(safeIndex - 1)}
               aria-label="Previous image"
-              className="hidden h-11 w-11 items-center justify-center rounded-full border border-[#9C7A3F]/45 bg-[#14120F]/80 text-[#EFE8DA] backdrop-blur-sm transition hover:border-[#D4B478] hover:text-[#D4B478] lg:absolute lg:left-4 lg:top-1/2 lg:flex lg:-translate-y-1/2"
+              className="absolute left-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#9C7A3F]/45 bg-[#14120F]/80 text-[#EFE8DA] backdrop-blur-sm transition hover:border-[#D4B478] hover:text-[#D4B478] lg:left-4 lg:h-11 lg:w-11"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
             <button
               type="button"
-              onClick={() =>
-                scrollToSlide(
-                  activeIndex === slides.length - 1 ? 0 : activeIndex + 1,
-                )
-              }
+              onClick={() => goToSlide(safeIndex + 1)}
               aria-label="Next image"
-              className="hidden h-11 w-11 items-center justify-center rounded-full border border-[#9C7A3F]/45 bg-[#14120F]/80 text-[#EFE8DA] backdrop-blur-sm transition hover:border-[#D4B478] hover:text-[#D4B478] lg:absolute lg:right-4 lg:top-1/2 lg:flex lg:-translate-y-1/2"
+              className="absolute right-3 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-[#9C7A3F]/45 bg-[#14120F]/80 text-[#EFE8DA] backdrop-blur-sm transition hover:border-[#D4B478] hover:text-[#D4B478] lg:right-4 lg:h-11 lg:w-11"
             >
               <ChevronRight className="h-5 w-5" />
             </button>
@@ -214,13 +270,13 @@ export default function ProductGallery({
 
         {/* Slide counter pill on mobile */}
         {slides.length > 1 && (
-          <div className="pointer-events-none absolute bottom-3 right-3 rounded-full border border-[#9C7A3F]/35 bg-[#14120F]/85 px-3 py-1 text-xs font-medium text-[#EFE8DA] backdrop-blur-sm lg:hidden">
-            {activeIndex + 1} / {slides.length}
+          <div className="pointer-events-none absolute bottom-3 right-3 z-20 rounded-full border border-[#9C7A3F]/35 bg-[#14120F]/85 px-3 py-1 text-xs font-medium text-[#EFE8DA] backdrop-blur-sm lg:hidden">
+            {safeIndex + 1} / {slides.length}
           </div>
         )}
       </div>
 
-      {/* Mobile pagination dots (>= 44px touch targets) */}
+      {/* Mobile pagination dots */}
       {slides.length > 1 && (
         <div
           className="mt-2 flex items-center justify-center gap-0.5 lg:hidden"
@@ -228,12 +284,12 @@ export default function ProductGallery({
           aria-label="Gallery slides"
         >
           {slides.map((slide, idx) => {
-            const isActive = activeIndex === idx;
+            const isActive = safeIndex === idx;
             return (
               <button
                 key={slide.id}
                 type="button"
-                onClick={() => scrollToSlide(idx)}
+                onClick={() => goToSlide(idx)}
                 aria-label={`View slide ${idx + 1} of ${slides.length}`}
                 aria-pressed={isActive}
                 className="flex h-11 w-11 items-center justify-center"
@@ -251,39 +307,43 @@ export default function ProductGallery({
         </div>
       )}
 
-      {/* Desktop thumbnails */}
+      {/* Desktop thumbnails (fast 160px WebP) */}
       {slides.length > 1 && (
         <div
-          className="mt-4 hidden flex-wrap gap-3 lg:flex"
+          className="mt-3 hidden flex-wrap justify-center gap-2.5 lg:flex"
           role="group"
           aria-label="Gallery thumbnails"
         >
           {slides.map((slide, idx) => {
-            const isActive = activeIndex === idx;
+            const isActive = safeIndex === idx;
             const thumbImg =
               slide.kind === 'image' ? slide.image : slide.previewImage;
+            const thumbSrc = thumbImg?.url
+              ? getOptimizedImageUrl(thumbImg.url, 160)
+              : '';
+
             return (
               <button
                 key={slide.id}
                 type="button"
-                onClick={() => scrollToSlide(idx)}
+                onClick={() => goToSlide(idx)}
                 aria-label={`View ${slide.kind === 'image' ? 'image' : 'video'} ${idx + 1}`}
                 aria-pressed={isActive}
-                className={`relative h-20 w-16 overflow-hidden rounded-[14px] border transition ${
+                className={`relative h-[72px] w-[58px] overflow-hidden rounded-[12px] border bg-[#14120F] transition ${
                   isActive
                     ? 'border-[#D4B478] ring-1 ring-[#D4B478]'
                     : 'border-[#9C7A3F]/30 opacity-65 hover:opacity-100'
                 }`}
               >
-                {thumbImg ? (
-                  <Image
-                    data={thumbImg}
+                {thumbSrc ? (
+                  <img
+                    src={thumbSrc}
                     alt={slide.alt || `${productTitle} thumbnail ${idx + 1}`}
-                    width={80}
-                    height={100}
-                    sizes="64px"
-                    loading="lazy"
-                    className="h-full w-full object-cover"
+                    width={160}
+                    height={200}
+                    loading="eager"
+                    decoding="async"
+                    className={`h-full w-full object-cover ${objectPosClass}`}
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-[#181511] text-[10px] text-[#D4B478]">

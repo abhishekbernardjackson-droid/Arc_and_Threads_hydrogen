@@ -1,45 +1,51 @@
 import {useState} from 'react';
-import {STORES} from '~/lib/editorial';
+import {STORE_CONFIG} from '~/config/storeConfig';
 import MagneticButton from '~/components/MagneticButton';
 
 export const meta = () => {
-  return [{title: 'ARCH & THREAD | Contact & Stores'}];
+  return [{title: 'ARCH & THREAD | Contact'}];
 };
 
-export default function ContactStoresPage() {
+export default function ContactPage() {
   const [sent, setSent] = useState(false);
 
   return (
     <section className="mx-auto max-w-7xl px-6 py-16">
       <p className="text-[10px] uppercase tracking-[0.32em] text-[#9C7A3F]">
-        Salons &amp; Concierge
+        Client Concierge
       </p>
       <h1 className="at-serif mt-2 text-5xl font-light text-[#D4B478] sm:text-6xl">
-        Contact &amp; Stores
+        Contact
       </h1>
 
-      <div className="mt-12 grid grid-cols-1 gap-8 md:grid-cols-3">
-        {STORES.map((store) => (
-          <div
-            key={store.city}
-            className="rounded-[24px] border border-[#9C7A3F]/25 bg-[#181511] p-7"
+      <div className="mt-10 flex flex-wrap gap-6 text-xs text-[#EFE8DA]/75">
+        {STORE_CONFIG.contactEmail ? (
+          <a
+            href={`mailto:${STORE_CONFIG.contactEmail}`}
+            className="transition hover:text-[#D4B478]"
           >
-            <p className="text-[10px] uppercase tracking-[0.26em] text-[#9C7A3F]">
-              {store.city}
-            </p>
-            <h2 className="at-serif mt-2 text-2xl text-[#D4B478]">
-              {store.name}
-            </h2>
-            <p className="mt-3 text-xs leading-relaxed text-[#EFE8DA]/75">
-              {store.address}
-            </p>
-            <p className="mt-4 text-xs text-[#EFE8DA]/60">{store.hours}</p>
-            <p className="mt-1 text-xs text-[#D4B478]">{store.phone}</p>
-          </div>
-        ))}
+            {STORE_CONFIG.contactEmail}
+          </a>
+        ) : null}
+        {STORE_CONFIG.contactPhone ? (
+          <a
+            href={`tel:${STORE_CONFIG.contactPhone.replace(/\s+/g, '')}`}
+            className="transition hover:text-[#D4B478]"
+          >
+            {STORE_CONFIG.contactPhone}
+          </a>
+        ) : null}
+        <a
+          href="https://instagram.com"
+          rel="noopener noreferrer"
+          target="_blank"
+          className="transition hover:text-[#D4B478]"
+        >
+          Instagram — @archandthread
+        </a>
       </div>
 
-      <div className="mt-14 max-w-2xl rounded-[28px] border border-[#9C7A3F]/25 bg-[#181511] p-8 sm:p-10">
+      <div className="mt-12 max-w-2xl rounded-[28px] border border-[#9C7A3F]/25 bg-[#181511] p-8 sm:p-10">
         <h2 className="at-serif text-3xl text-[#D4B478]">Direct Concierge</h2>
         {sent ? (
           <p className="mt-4 text-sm text-[#EFE8DA]/80">

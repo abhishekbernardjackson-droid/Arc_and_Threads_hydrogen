@@ -10,20 +10,24 @@ export const HERO_VIDEOS = [
     label: 'Fleece',
     category: 'Sweatshirt',
     video_url:
-      'https://res.cloudinary.com/gg4v5ywy/video/upload/f_auto,q_auto:good,w_1280,c_limit/Sweatshirts/model_wearing_sweatshirt_in_video_1095a5f5_1080p.mp4',
-  },
-  {
-    id: 'HERO-002',
-    num: '02',
-    label: 'Heavyweight',
-    category: 'Sweatshirt',
-    video_url:
-      'https://res.cloudinary.com/gg4v5ywy/video/upload/f_auto,q_auto:good,w_1280,c_limit/Sweatshirts/4c17dfcca8776063b21372af37ae4c80_720w_f092b673_1080p.mp4',
+      'https://res.cloudinary.com/gg4v5ywy/video/upload/ac_none,f_auto,q_auto:good,w_1440,c_limit/v1798202087/arch-and-thread/hero/sweatshirt-commercial-desktop.mp4',
   },
 ];
 
+export const SWEATSHIRT_HERO_DESKTOP_URL =
+  'https://res.cloudinary.com/gg4v5ywy/video/upload/ac_none,f_auto,q_auto:good,w_1440,c_limit/v1798202087/arch-and-thread/hero/sweatshirt-commercial-desktop.mp4';
+
 export const MOBILE_HERO_VIDEO_URL =
-  'https://res.cloudinary.com/gg4v5ywy/video/upload/f_auto,q_auto:good,w_1080,c_limit/Sweatshirts/4c17dfcca8776063b21372af37ae4c80_720w_f092b673_1080p.mp4';
+  'https://res.cloudinary.com/gg4v5ywy/video/upload/ac_none,f_auto,q_auto:good,w_1080,c_limit/v1798200718/arch-and-thread/hero/sweatshirt-ad-01.mp4';
+
+export const WATCH_HERO_DESKTOP_URL =
+  'https://res.cloudinary.com/gg4v5ywy/video/upload/ac_none,f_auto,q_auto:good,w_1440,c_limit/v1798201947/arch-and-thread/hero/watch-commercial-desktop.mp4';
+
+export const WATCH_HERO_MOBILE_URL =
+  'https://res.cloudinary.com/gg4v5ywy/video/upload/ac_none,f_auto,q_auto:good,w_1080,c_limit/v1798201951/arch-and-thread/hero/watch-commercial-mobile.mp4';
+
+export const SHOE_HERO_DESKTOP_URL =
+  'https://res.cloudinary.com/gg4v5ywy/video/upload/ac_none,f_auto,q_auto:good,w_1440,c_limit/v1798202175/arch-and-thread/hero/shoe-commercial-desktop.mp4';
 
 export const CRAFT_STEPS = [
   {
@@ -32,15 +36,15 @@ export const CRAFT_STEPS = [
     subtitle: 'Architectural Proportion',
     copy: 'Every silhouette begins as a single continuous line on heavy cotton vellum—balancing negative space, posture, and quiet restraint.',
     image:
-      'https://res.cloudinary.com/gg4v5ywy/image/upload/f_auto,q_auto:good,w_1200,c_limit/Sweatshirts/black_sweathsirt.png',
+      'https://res.cloudinary.com/gg4v5ywy/image/upload/f_auto,q_auto,w_1200/v1798202537/arch-and-thread/craft/01-sketch.jpg',
   },
   {
     step: '02',
     title: 'Cut',
     subtitle: 'Precision Patterning',
-    copy: '480gsm French terry, full-grain hides, and brushed steel components are hand-marked and cut to millimeter tolerances.',
+    copy: '400gsm heavyweight fleece, full-grain hides, and brushed steel components are hand-marked and cut to millimeter tolerances.',
     image:
-      'https://res.cloudinary.com/gg4v5ywy/image/upload/f_auto,q_auto:good,w_1200,c_limit/Sweatshirts/biege_sweathsirt.png',
+      'https://res.cloudinary.com/gg4v5ywy/image/upload/f_auto,q_auto,w_1200/v1798202539/arch-and-thread/craft/02-cut.jpg',
   },
   {
     step: '03',
@@ -48,7 +52,7 @@ export const CRAFT_STEPS = [
     subtitle: 'The Thread Motif',
     copy: 'High-tensile waxed thread binds each panel with reinforced lockstitching—built to soften with age without losing structure.',
     image:
-      'https://res.cloudinary.com/gg4v5ywy/image/upload/f_auto,q_auto:good,w_1200,c_limit/Sweatshirts/burgundy_sweathsirt.png',
+      'https://res.cloudinary.com/gg4v5ywy/image/upload/f_auto,q_auto,w_1200/v1798202539/arch-and-thread/craft/03-stitch.jpg',
   },
   {
     step: '04',
@@ -56,7 +60,7 @@ export const CRAFT_STEPS = [
     subtitle: 'Numbered & Inspected',
     copy: 'Each garment, pair, and timepiece undergoes a 14-point quality inspection before receiving its champagne-gold seal.',
     image:
-      'https://res.cloudinary.com/gg4v5ywy/image/upload/f_auto,q_auto:good,w_1200,c_limit/Sweatshirts/purple_sweatshirt.png',
+      'https://res.cloudinary.com/gg4v5ywy/image/upload/f_auto,q_auto,w_1200/v1798202539/arch-and-thread/craft/04-finish.jpg',
   },
 ];
 

@@ -79,6 +79,15 @@ const COLLECTION_ITEM_FRAGMENT = `#graphql
       width
       height
     }
+    images(first: 10) {
+      nodes {
+        id
+        altText
+        url
+        width
+        height
+      }
+    }
     priceRange {
       minVariantPrice {
         ...MoneyCollectionItem
@@ -97,6 +106,14 @@ const COLLECTION_ITEM_FRAGMENT = `#graphql
       optionValues {
         name
       }
+    }
+    selectedOrFirstAvailableVariant(
+      selectedOptions: []
+      ignoreUnknownOptions: true
+      caseInsensitiveMatch: true
+    ) {
+      id
+      availableForSale
     }
   }
 `;

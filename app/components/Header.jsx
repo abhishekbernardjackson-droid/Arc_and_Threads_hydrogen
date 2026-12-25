@@ -3,7 +3,6 @@ import {
   Await,
   Form,
   Link,
-  NavLink,
   useAsyncValue,
   useLocation,
 } from 'react-router';
@@ -22,6 +21,14 @@ import {
 import {useAside} from '~/components/Aside';
 import BrandLogo from '~/components/BrandLogo';
 import {sanitizeReturnTo} from '~/lib/redirectSafety';
+
+const DRAWER_CATEGORIES = [
+  {label: 'Sweatshirts', handle: 'sweatshirts', match: /sweatshirt/i},
+  {label: 'Watches', handle: 'watches', match: /watch/i},
+  {label: 'Shoes', handle: 'shoes', match: /shoe/i},
+  {label: 'Men', handle: 'men', match: /^men$/i},
+  {label: 'Women', handle: 'women', match: /^women$/i},
+];
 
 const PRIMARY_NAV = [
   {to: '/', label: 'Home', end: true},
@@ -53,7 +60,7 @@ export function Header({cart, collections = [], isLoggedIn}) {
   return (
     <>
       <header className="sticky top-0 z-50 border-b border-[#9C7A3F]/25 bg-[#14120F]/90 backdrop-blur-md">
-        <div className="flex w-full items-center justify-between px-3 py-3 sm:px-6 sm:py-4">
+        <div className="flex w-full items-center justify-between py-1.5 pl-4 pr-3 sm:py-2 sm:pl-[70px] sm:pr-6">
           <div className="flex items-center">
             <Link
               to="/"
@@ -67,42 +74,20 @@ export function Header({cart, collections = [], isLoggedIn}) {
                 textColor="#D4B478"
                 taglineColor="#9C7A3F"
                 fontFamily="'Cormorant Garamond', Georgia, serif"
+                size="sm"
               />
             </Link>
           </div>
-
-          <nav
-            aria-label="Primary Navigation"
-            className="hidden items-center gap-7 lg:flex"
-          >
-            {PRIMARY_NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                prefetch="intent"
-                className={({isActive}) =>
-                  `text-[11px] uppercase tracking-[0.22em] transition-colors duration-500 ${
-                    isActive
-                      ? 'text-[#D4B478]'
-                      : 'text-[#EFE8DA]/75 hover:text-[#D4B478]'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
 
           <div className="flex items-center gap-2">
             {/* Search button */}
             <button
               type="button"
               onClick={() => open('search')}
-              className="flex h-9 w-9 items-center justify-center rounded-[12px] border border-[#9C7A3F]/40 text-[#EFE8DA]/80 transition hover:border-[#D4B478] hover:text-[#D4B478]"
+              className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#9C7A3F]/40 text-[#EFE8DA]/80 transition hover:border-[#D4B478] hover:text-[#D4B478]"
               aria-label="Search store"
             >
-              <Search className="h-4 w-4" />
+              <Search className="h-3.5 w-3.5" />
             </button>
 
             {/* Account icon / menu */}
@@ -127,15 +112,14 @@ export function Header({cart, collections = [], isLoggedIn}) {
               </Await>
             </Suspense>
 
-            {/* Catalogue drawer button */}
+            {/* Collections drawer button (icon only) */}
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="at-btn-fill flex h-9 w-9 items-center justify-center rounded-[12px] border border-[#9C7A3F]/60 text-[#EFE8DA] sm:h-auto sm:w-auto sm:gap-2 sm:rounded-[16px] sm:px-4 sm:py-2 sm:text-[11px] sm:uppercase sm:tracking-[0.2em]"
-              aria-label="Open Catalogue Drawer"
+              className="at-btn-fill flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#9C7A3F]/60 text-[#EFE8DA]"
+              aria-label="Open menu"
             >
-              <LayoutGrid className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-              <span className="hidden sm:inline">Catalogue</span>
+              <LayoutGrid className="h-3.5 w-3.5" />
             </button>
           </div>
         </div>
@@ -179,25 +163,25 @@ export function Header({cart, collections = [], isLoggedIn}) {
           </div>
 
           <div className="mt-6 flex flex-col gap-4 overflow-y-auto">
-            {collections.map((col) => (
-              <Link
-                key={col.id}
-                to={`/collections/${col.handle}`}
-                prefetch="intent"
-                onClick={closeDrawer}
-                className="at-serif text-left text-2xl font-light text-[#EFE8DA] transition hover:text-[#D4B478]"
-              >
-                {col.title}
-              </Link>
-            ))}
-            <Link
-              to="/collections/all"
-              prefetch="intent"
-              onClick={closeDrawer}
-              className="at-serif text-left text-2xl font-light text-[#D4B478] transition hover:text-[#EFE8DA]"
-            >
-              View Full Catalogue
-            </Link>
+            {DRAWER_CATEGORIES.map((item) => {
+              const matched = collections.find(
+                (col) =>
+                  col.handle?.toLowerCase() === item.handle ||
+                  item.match.test(col.title || ''),
+              );
+              const targetHref = `/collections/${matched?.handle || item.handle}`;
+              return (
+                <Link
+                  key={item.handle}
+                  to={targetHref}
+                  prefetch="intent"
+                  onClick={closeDrawer}
+                  className="at-serif text-left text-2xl font-light text-[#EFE8DA] transition hover:text-[#D4B478]"
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
           </div>
 
           <div className="mt-8 flex flex-col gap-3 border-t border-[#9C7A3F]/20 pt-6">
@@ -321,10 +305,10 @@ function AccountFallback({loginHref}) {
   return (
     <a
       href={loginHref}
-      className="flex h-9 items-center justify-center gap-2 rounded-[12px] border border-[#9C7A3F]/40 px-2.5 text-[#EFE8DA]/80 transition hover:border-[#D4B478] hover:text-[#D4B478] sm:rounded-[14px] sm:px-3.5"
+      className="flex h-8 items-center justify-center gap-2 rounded-[10px] border border-[#9C7A3F]/40 px-2.5 text-[#EFE8DA]/80 transition hover:border-[#D4B478] hover:text-[#D4B478] sm:rounded-[12px] sm:px-3"
       aria-label="Sign in"
     >
-      <User className="h-4 w-4" />
+      <User className="h-3.5 w-3.5" />
       <span className="hidden text-[11px] uppercase tracking-[0.2em] sm:inline">
         Sign in
       </span>
@@ -368,10 +352,10 @@ function AccountHeaderControl({isLoggedIn, loginHref}) {
     return (
       <a
         href={loginHref}
-        className="flex h-9 items-center justify-center gap-2 rounded-[12px] border border-[#9C7A3F]/40 px-2.5 text-[#EFE8DA]/80 transition hover:border-[#D4B478] hover:text-[#D4B478] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B478] sm:rounded-[14px] sm:px-3.5"
+        className="flex h-8 items-center justify-center gap-2 rounded-[10px] border border-[#9C7A3F]/40 px-2.5 text-[#EFE8DA]/80 transition hover:border-[#D4B478] hover:text-[#D4B478] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D4B478] sm:rounded-[12px] sm:px-3"
         aria-label="Sign in"
       >
-        <User className="h-4 w-4" />
+        <User className="h-3.5 w-3.5" />
         <span className="hidden text-[11px] uppercase tracking-[0.2em] sm:inline">
           Sign in
         </span>
@@ -381,7 +365,7 @@ function AccountHeaderControl({isLoggedIn, loginHref}) {
 
   return (
     <div ref={menuRef} className="relative">
-      <div className="flex h-9 items-center overflow-hidden rounded-[12px] border border-[#D4B478]/50 bg-[#181511] text-[#D4B478] sm:rounded-[14px]">
+      <div className="flex h-8 items-center overflow-hidden rounded-[10px] border border-[#D4B478]/50 bg-[#181511] text-[#D4B478] sm:rounded-[12px]">
         <Link
           to="/account"
           prefetch="intent"
@@ -484,10 +468,10 @@ function MobileCartBadge({count}) {
           url: window.location.href || '',
         });
       }}
-      className="relative flex h-9 w-9 items-center justify-center rounded-[12px] border border-[#D4B478]/60 bg-white text-[#14120F] transition hover:bg-[#D4B478] sm:hidden"
+      className="relative flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#D4B478]/60 bg-white text-[#14120F] transition hover:bg-[#D4B478] sm:hidden"
       aria-label={`Cart with ${count ?? 0} items`}
     >
-      <ShoppingBag className="h-4 w-4" />
+      <ShoppingBag className="h-3.5 w-3.5" />
       {count > 0 && (
         <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#D4B478] px-1 text-[9px] font-semibold text-[#14120F] ring-2 ring-[#14120F]">
           {count}

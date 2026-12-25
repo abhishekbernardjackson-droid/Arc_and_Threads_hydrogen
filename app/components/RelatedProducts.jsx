@@ -1,6 +1,7 @@
 import {Suspense} from 'react';
 import {Await, Link} from 'react-router';
 import {Image, Money} from '@shopify/hydrogen';
+import {getProductImageObjectClass} from '~/lib/imagePosition';
 
 /**
  * Horizontal scroll row of related products from Shopify Storefront API
@@ -63,7 +64,7 @@ export default function RelatedProducts({recommendations}) {
                             aspectRatio="4/5"
                             sizes="(min-width: 640px) 270px, 230px"
                             loading="lazy"
-                            className="at-img-luxury h-full w-full object-cover"
+                            className={`h-full w-full object-cover ${getProductImageObjectClass(item)}`}
                           />
                         ) : (
                           <div className="flex h-full w-full items-center justify-center text-xs uppercase tracking-widest text-[#C9B796]">

@@ -48,13 +48,13 @@ export async function loader({context, params, request}) {
 
   const url = new URL(request.url);
   const {sortKey, reverse} = parseCollectionSort(url.searchParams.get('sort'));
-  const isWatchesCollection = handle.toLowerCase() === 'watches';
-  const activeGender = isWatchesCollection
+  const isWatchesHandle = handle.toLowerCase().includes('watch');
+  const activeGender = isWatchesHandle
     ? parseGenderFilter(url.searchParams.get('gender'))
     : 'all';
 
   const filters =
-    isWatchesCollection && activeGender !== 'all'
+    isWatchesHandle && activeGender !== 'all'
       ? [{tag: 'watches'}, {tag: activeGender}]
       : [];
 
@@ -77,6 +77,12 @@ export async function loader({context, params, request}) {
   }
 
   redirectIfHandleIsLocalized(request, {handle, data: collection});
+
+  const isWatchesCollection =
+    isWatchesHandle ||
+    String(collection.title || '')
+      .toLowerCase()
+      .includes('watch');
 
   return {collection, isWatchesCollection, activeGender};
 }
@@ -125,6 +131,15 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
       width
       height
     }
+    images(first: 10) {
+      nodes {
+        id
+        altText
+        url
+        width
+        height
+      }
+    }
     priceRange {
       minVariantPrice {
         ...MoneyProductItem
@@ -143,6 +158,14 @@ const PRODUCT_ITEM_FRAGMENT = `#graphql
       optionValues {
         name
       }
+    }
+    selectedOrFirstAvailableVariant(
+      selectedOptions: []
+      ignoreUnknownOptions: true
+      caseInsensitiveMatch: true
+    ) {
+      id
+      availableForSale
     }
   }
 `;

@@ -1,5 +1,5 @@
 import {Await, Link, useAsyncValue} from 'react-router';
-import {Suspense, useCallback, useEffect, useId, useState} from 'react';
+import {Suspense, useCallback, useEffect, useId, useRef, useState} from 'react';
 import {useAnalytics, useOptimisticCart} from '@shopify/hydrogen';
 import {ShoppingBag} from 'lucide-react';
 import {Aside, useAside} from '~/components/Aside';
@@ -13,6 +13,7 @@ import {
 import {SearchResultsPredictive} from '~/components/SearchResultsPredictive';
 import IntroLoader from '~/components/IntroLoader';
 import CustomCursor from '~/components/CustomCursor';
+import GlobalMotion from '~/components/GlobalMotion';
 
 /**
  * @param {PageLayoutProps}
@@ -28,6 +29,7 @@ export function PageLayout({
 }) {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [showLoader, setShowLoader] = useState(false);
+  const mainRef = useRef(null);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -72,7 +74,8 @@ export function PageLayout({
           isLoggedIn={isLoggedIn}
         />
 
-        <main>{children}</main>
+        <main ref={mainRef}>{children}</main>
+        <GlobalMotion mainRef={mainRef} reducedMotion={reducedMotion} />
 
         <Footer
           footer={footer}

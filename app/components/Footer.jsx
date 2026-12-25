@@ -1,12 +1,13 @@
-import {Suspense, useEffect, useRef, useState} from 'react';
+import {Suspense, useState} from 'react';
 import {Await, Link} from 'react-router';
 import {STORE_CONFIG} from '~/config/storeConfig';
 
 const HOUSE_LINKS = [
-  {to: '/collections/all', label: 'Catalogue'},
   {to: '/contact', label: 'Contact'},
   {to: '/cart', label: 'Bag & Checkout'},
 ];
+
+const HIDDEN_FOOTER_LINK_RE = /\b(search|catalogue|catalog|home)\b/i;
 
 /**
  * @param {{
@@ -20,29 +21,9 @@ export function Footer({
   footer: footerPromise,
   header,
   publicStoreDomain,
-  reducedMotion = false,
 }) {
-  const footerRef = useRef(null);
-  const [progress, setProgress] = useState(0);
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
-
-  useEffect(() => {
-    if (reducedMotion || typeof window === 'undefined') {
-      setProgress(1);
-      return;
-    }
-    const onScroll = () => {
-      if (!footerRef.current) return;
-      const rect = footerRef.current.getBoundingClientRect();
-      const vh = window.innerHeight;
-      const raw = Math.min(1, Math.max(0, (vh - rect.top) / (vh * 0.7)));
-      setProgress(raw);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, {passive: true});
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [reducedMotion]);
 
   const handleSubscribe = (e) => {
     e.preventDefault();
@@ -51,30 +32,13 @@ export function Footer({
     setEmail('');
   };
 
-  const tracking = reducedMotion ? '0.18em' : `${0.48 - progress * 0.3}em`;
   const primaryDomainUrl = header?.shop?.primaryDomain?.url;
 
   return (
-    <footer
-      ref={footerRef}
-      className="border-t border-[#9C7A3F]/30 bg-[#100E0C] px-6 pb-14 pt-20"
-    >
+    <footer className="border-t border-[#9C7A3F]/30 bg-[#100E0C] px-6 pb-14 pt-[100px]">
       <div className="mx-auto max-w-7xl">
-        {/* Large Wordmark tracking in on scroll */}
-        <div className="overflow-hidden border-b border-[#9C7A3F]/20 pb-12 text-center">
-          <h2
-            className="at-serif text-4xl font-light text-[#D4B478] transition-[letter-spacing] duration-700 ease-out sm:text-6xl lg:text-8xl"
-            style={{letterSpacing: tracking}}
-          >
-            ARCH &amp; THREAD
-          </h2>
-          <p className="mt-3 text-[10px] tracking-[0.35em] text-[#9C7A3F] uppercase">
-            COUTURE / STYLE / STORIES
-          </p>
-        </div>
-
         {/* Columns */}
-        <div className="mt-12 grid grid-cols-1 gap-10 md:grid-cols-12">
+        <div className="grid grid-cols-1 gap-10 md:grid-cols-12">
           {/* Newsletter */}
           <div className="md:col-span-5">
             <p className="text-[11px] uppercase tracking-[0.24em] text-[#D4B478]">
@@ -162,10 +126,20 @@ export function Footer({
               </a>
               <Suspense fallback={null}>
                 <Await resolve={footerPromise}>
-                  {(footer) =>
-                    footer?.menu?.items?.length ? (
-                      footer.menu.items.map((item) => {
-                        if (!item.url) return null;
+                  {(footer) => {
+                    const filteredItems = (footer?.menu?.items ?? []).filter(
+                      (item) => {
+                        if (!item?.url) return false;
+                        const title = String(item.title || '').trim();
+                        const urlStr = String(item.url || '').trim();
+                        if (HIDDEN_FOOTER_LINK_RE.test(title)) return false;
+                        if (/\/search(\?|$|\/)/i.test(urlStr)) return false;
+                        return true;
+                      },
+                    );
+
+                    return filteredItems.length ? (
+                      filteredItems.map((item) => {
                         const url =
                           item.url.includes('myshopify.com') ||
                           (publicStoreDomain &&
@@ -204,8 +178,8 @@ export function Footer({
                       >
                         Store Policies
                       </Link>
-                    )
-                  }
+                    );
+                  }}
                 </Await>
               </Suspense>
             </div>
